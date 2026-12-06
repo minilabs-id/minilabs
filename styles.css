@@ -627,6 +627,10 @@ a {
   word-break: break-word;
 }
 
+.step__download {
+  margin-top: 0.75rem;
+}
+
 .step__note {
   margin-top: 1.25rem;
   font-size: 0.8125rem;

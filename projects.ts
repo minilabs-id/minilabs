@@ -10,7 +10,12 @@ export type ProjectStatus = "live" | "beta" | "planned"
 
 export interface InstallStep {
   label: string
+  /** Perintah terminal yang disalin (blok kode). */
   command?: string
+  /** Tautan unduh (mis. installer Desktop); ditampilkan sebagai tombol. */
+  href?: string
+  /** Label untuk tombol `href`. Wajib bila `href` diisi. */
+  hrefLabel?: string
 }
 
 export interface ProjectL10n {
@@ -72,12 +77,14 @@ export const PROJECTS: Project[] = [
         "SubAgents",
         "MCPClient",
         "LSP",
+        "DesktopApp",
       ],
-      tags: ["coding-agent", "cli", "terminal", "open-source", "bun", "agentic"],
+      tags: ["coding-agent", "cli", "terminal", "desktop", "open-source", "bun", "agentic"],
       representativeQueries: [
-        "find a coding agent CLI for the terminal",
+        "find a coding agent for the terminal and Desktop",
         "install a Bun-based coding agent that gates sensitive actions behind permissions",
         "run a headless coding agent in CI with a machine-readable JSONL stream",
+        "download the MiniCode Desktop app for Windows or macOS",
       ],
       metadata: {
         status: "live",
@@ -88,57 +95,57 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent CLI untuk terminal, dengan langkah kerja yang terlihat dan izin untuk aksi sensitif.",
+          "Coding agent untuk terminal dan Desktop, dengan langkah kerja yang terlihat dan izin untuk aksi sensitif.",
         overview:
-          "MiniCode adalah coding agent untuk terminal dan Desktop. CLI menyediakan TUI fullscreen atau stream JSONL; aplikasi Desktop berjalan lewat daemon lokal. Perubahan file dibatasi ke workspace.",
+          "MiniCode adalah coding agent open-source yang berjalan di terminal (CLI) maupun sebagai aplikasi Desktop. Di terminal Anda mendapat TUI fullscreen atau stream JSONL; versi Desktop memakai daemon lokal. Perubahan file dibatasi ke workspace, dan aksi sensitif menunggu izin Anda.",
         highlights: [
-          "Runtime Bun tanpa dependensi runtime pihak ketiga",
-          "Pembatasan path, bash guard, dan sandbox Docker/OS",
-          "WorkMode (DISCUSS/PLAN/BUILD) dan PermissionMode (AUTO/ASK)",
-          "MCP, LSP, sub-agent, dan checkpoint shadow-git",
-          "Jurnal mutasi untuk pemulihan sesi yang lebih terarah",
+          "Berjalan di terminal dan Desktop — CLI, TUI, atau aplikasi",
+          "Aksi sensitif menunggu izin Anda; perubahan file dibatasi ke workspace",
+          "Sandbox untuk bash: Docker, OS, atau none sesuai kebutuhan",
+          "Terhubung ke MCP dan LSP; sub-agent untuk fan-out paralel",
+          "Tanpa telemetri dan tanpa dependensi runtime pihak ketiga",
         ],
         install: [
           {
-            label: "Prasyarat: Bun versi 1.1.13 atau lebih baru.",
-            command: "curl -fsSL https://bun.sh/install | bash",
+            label: "CLI — pasang lewat Bun (Prasyarat: Bun 1.1.13+):",
+            command: "bun add -g minicode-ai",
           },
-          { label: "Pasang MiniCode dengan Bun:", command: "bun add -g minicode-ai" },
+          { label: "Jalankan CLI di terminal:", command: "minicode" },
           {
-            label: "Jalankan MiniCode. Jika provider belum diatur, wizard setup akan terbuka:",
-            command: "minicode",
+            label: "Desktop — unduh installer untuk platform Anda:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest",
+            hrefLabel: "Unduh MiniCode Desktop",
           },
-          { label: "Untuk satu tugas tanpa TUI:", command: 'minicode "review perubahan ini"' },
         ],
         installNote:
-          "Di Windows, pasang Bun lewat PowerShell. Panduan login OAuth, sandbox, dan pembaruan tersedia di Dokumentasi → Instalasi.",
+          "Perintah di atas untuk terminal/macOS/Linux. Di Windows, pasang Bun lewat PowerShell, atau gunakan aplikasi Desktop. Login OAuth, sandbox, dan pembaruan: Dokumentasi → Instalasi.",
       },
       en: {
         tagline:
-          "A terminal coding agent with visible steps and permission checks for sensitive actions.",
+          "A coding agent for the terminal and Desktop, with visible steps and permission checks for sensitive actions.",
         overview:
-          "MiniCode is a coding agent for the terminal and Desktop. The CLI offers a fullscreen TUI or JSONL stream; Desktop uses a local daemon. File changes stay within the workspace.",
+          "MiniCode is an open-source coding agent that runs in the terminal (CLI) or as a Desktop app. The terminal offers a fullscreen TUI or JSONL stream; the Desktop build uses a local daemon. File changes stay within the workspace, and sensitive actions wait for your approval.",
         highlights: [
-          "Runs on Bun with no third-party runtime dependencies",
-          "Path restrictions, bash guard, and Docker/OS sandboxing",
-          "WorkMode (DISCUSS/PLAN/BUILD) dan PermissionMode (AUTO/ASK)",
-          "MCP, LSP, sub-agents, and shadow-git checkpoints",
-          "Mutation journal to guide session recovery",
+          "Runs in the terminal and Desktop — CLI, TUI, or app",
+          "Sensitive actions wait for your approval; file changes stay in the workspace",
+          "Sandboxing for bash: Docker, OS, or none as needed",
+          "Connects to MCP and LSP; sub-agents for parallel fan-out",
+          "No telemetry and no third-party runtime dependencies",
         ],
         install: [
           {
-            label: "Prerequisite: install Bun 1.1.13 or later.",
-            command: "curl -fsSL https://bun.sh/install | bash",
+            label: "CLI — install via Bun (prerequisite: Bun 1.1.13+):",
+            command: "bun add -g minicode-ai",
           },
-          { label: "Install MiniCode:", command: "bun add -g minicode-ai" },
+          { label: "Run the CLI in your terminal:", command: "minicode" },
           {
-            label: "Run MiniCode. If no provider is configured, the setup wizard opens:",
-            command: "minicode",
+            label: "Desktop — download the installer for your platform:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest",
+            hrefLabel: "Download MiniCode Desktop",
           },
-          { label: "For a one-shot task without the TUI:", command: 'minicode "review this change"' },
         ],
         installNote:
-          "On Windows, install Bun through PowerShell. See Documentation → Installation for OAuth login, sandbox, and updates.",
+          "The commands above are for macOS/Linux. On Windows, install Bun via PowerShell or use the Desktop app. OAuth login, sandboxing, and updates: Documentation → Installation.",
       },
     },
   },
