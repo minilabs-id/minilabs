@@ -1,9 +1,8 @@
 # Tutorial: CDN Cloudflare untuk GitHub Pages
 
-Tutorial lengkap memasang **Cloudflare sebagai CDN** di depan situs
-**GitHub Pages** `minilabs.id`. GitHub Pages tetap menjadi satu-satunya host —
-deploy tidak dipindahkan. Cloudflare hanya berdiri di depannya sebagai CDN,
-TLS, dan edge cache.
+Panduan memasang **Cloudflare sebagai CDN** di depan situs **GitHub Pages**
+`minilabs.id`. GitHub Pages tetap menjadi host; Cloudflare menangani proxy, TLS,
+dan cache di edge.
 
 ```
 pengunjung ──► Cloudflare edge (cache aset 1 tahun)
@@ -12,7 +11,7 @@ pengunjung ──► Cloudflare edge (cache aset 1 tahun)
           GitHub Pages (origin, selalu max-age=600)
 ```
 
-## Prasyarat
+## Yang perlu disiapkan
 
 - Akun Cloudflare (gratis) — sudah ada: `ngodingsendiri@gmail.com`.
 - Akses DNS Hostinger (hPanel) — DNS `minilabs.id` saat ini di Hostinger.

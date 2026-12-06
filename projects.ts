@@ -88,57 +88,57 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent CLI untuk terminal — setiap langkah terlihat, setiap aksi sensitif lewat izin Anda.",
+          "Coding agent CLI untuk terminal, dengan langkah kerja yang terlihat dan izin untuk aksi sensitif.",
         overview:
-          "MiniCode adalah coding agent CLI berbasis Bun dengan versi Desktop native. CLI menyediakan sesi TUI fullscreen dan stream JSONL untuk tugas sekali-jalan atau CI; Desktop memakai daemon lokal. Perubahan file dibatasi workspace, dan aksi sensitif mengikuti izin serta mode kerja. Pada sesi aktif, CLI dan Desktop dapat memberi akses hingga empat root repo tambahan; akses ini dicabut saat keluar dari mode UNRESTRICTED, sementara shell dan eksekusi kode dinonaktifkan selama root tambahan aktif.",
+          "MiniCode adalah coding agent untuk terminal dan Desktop. CLI menyediakan TUI fullscreen atau stream JSONL; aplikasi Desktop berjalan lewat daemon lokal. Perubahan file dibatasi ke workspace.",
         highlights: [
-          "Zero-dependency (Bun), kernel MiniCore ter-freeze",
-          "Jail path + bash guard + sandbox (docker / OS)",
-          "WorkMode (DISCUSS/PLAN/BUILD) + PermissionMode (AUTO/ASK)",
-          "MCP, LSP, sub-agent (delegate_task), checkpoint shadow-git",
-          "Jurnal mutasi durable + resume tanpa redo buta",
+          "Runtime Bun tanpa dependensi runtime pihak ketiga",
+          "Pembatasan path, bash guard, dan sandbox Docker/OS",
+          "WorkMode (DISCUSS/PLAN/BUILD) dan PermissionMode (AUTO/ASK)",
+          "MCP, LSP, sub-agent, dan checkpoint shadow-git",
+          "Jurnal mutasi untuk pemulihan sesi yang lebih terarah",
         ],
         install: [
           {
-            label: "Prasyarat — pasang Bun (≥ 1.1.13). Ini runtime-nya sekaligus pemasangnya.",
+            label: "Prasyarat: Bun versi 1.1.13 atau lebih baru.",
             command: "curl -fsSL https://bun.sh/install | bash",
           },
-          { label: "Pasang MiniCode dengan Bun.", command: "bun add -g minicode-ai" },
+          { label: "Pasang MiniCode dengan Bun:", command: "bun add -g minicode-ai" },
           {
-            label: "Jalankan — wizard setup muncul bila belum ada provider, lalu TUI interaktif.",
+            label: "Jalankan MiniCode. Jika provider belum diatur, wizard setup akan terbuka:",
             command: "minicode",
           },
-          { label: "Atau sekali-jalan (headless).", command: 'minicode "review perubahan ini"' },
+          { label: "Untuk satu tugas tanpa TUI:", command: 'minicode "review perubahan ini"' },
         ],
         installNote:
-          "Di Windows, pasang Bun lewat PowerShell terlebih dahulu, lalu lanjut ke langkah berikutnya. Panduan lengkap (login OAuth, sandbox, update) ada di Dokumentasi → Instalasi.",
+          "Di Windows, pasang Bun lewat PowerShell. Panduan login OAuth, sandbox, dan pembaruan tersedia di Dokumentasi → Instalasi.",
       },
       en: {
         tagline:
-          "A coding agent CLI for the terminal — every step visible, every sensitive action gated behind your permission.",
+          "A terminal coding agent with visible steps and permission checks for sensitive actions.",
         overview:
-          "MiniCode is a Bun-based coding agent with a native Desktop edition. The CLI provides a fullscreen TUI and a JSONL stream for one-shot tasks or CI; Desktop uses a local daemon. File changes are confined to the workspace, and sensitive actions follow permission and work-mode controls. During an active session, CLI and Desktop can grant access to up to four additional repository roots. Those grants are revoked when leaving UNRESTRICTED, and shell and code execution are disabled while extra roots are active.",
+          "MiniCode is a coding agent for the terminal and Desktop. The CLI offers a fullscreen TUI or JSONL stream; Desktop uses a local daemon. File changes stay within the workspace.",
         highlights: [
-          "Zero-dependency (Bun), frozen MiniCore kernel",
-          "Path jail + bash guard + sandbox (Docker / OS)",
-          "WorkMode (DISCUSS/PLAN/BUILD) + PermissionMode (AUTO/ASK)",
-          "MCP, LSP, sub-agents (delegate_task), shadow-git checkpoints",
-          "Durable mutation journal + resume without blind redo",
+          "Runs on Bun with no third-party runtime dependencies",
+          "Path restrictions, bash guard, and Docker/OS sandboxing",
+          "WorkMode (DISCUSS/PLAN/BUILD) dan PermissionMode (AUTO/ASK)",
+          "MCP, LSP, sub-agents, and shadow-git checkpoints",
+          "Mutation journal to guide session recovery",
         ],
         install: [
           {
-            label: "Prerequisite — install Bun (≥ 1.1.13). It is both the runtime and the installer.",
+            label: "Prerequisite: install Bun 1.1.13 or later.",
             command: "curl -fsSL https://bun.sh/install | bash",
           },
-          { label: "Install MiniCode with Bun.", command: "bun add -g minicode-ai" },
+          { label: "Install MiniCode:", command: "bun add -g minicode-ai" },
           {
-            label: "Run it — a setup wizard appears if no provider is configured, then the interactive TUI.",
+            label: "Run MiniCode. If no provider is configured, the setup wizard opens:",
             command: "minicode",
           },
-          { label: "Or one-shot (headless).", command: 'minicode "review this change"' },
+          { label: "For a one-shot task without the TUI:", command: 'minicode "review this change"' },
         ],
         installNote:
-          "On Windows, install Bun via PowerShell first, then continue. The full guide (OAuth login, sandbox, updates) is under Documentation → Installation.",
+          "On Windows, install Bun through PowerShell. See Documentation → Installation for OAuth login, sandbox, and updates.",
       },
     },
   },
@@ -148,28 +148,18 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Eksperimen alat keamanan — menemukan kerentanan sebelum orang lain melakukannya.",
+        tagline: "Eksperimen alat keamanan untuk pengujian dengan izin dan batas scope yang jelas.",
         overview:
-          "MiniBug adalah eksperimen alat untuk bug bounty: menjelajah target, memetakan permukaan serangan, dan melaporkan temuan dengan bukti. Berbasis MiniCore, dengan pagar scope yang ketat.",
-        highlights: [
-          "Pemetaan permukaan serangan otomatis",
-          "Pengujian terbungkus pagar scope yang ketat",
-          "Laporan temuan dengan bukti langkah",
-        ],
+          "MiniBug direncanakan sebagai alat riset keamanan untuk bug bounty. Rincian fitur dan batas pengujiannya belum ditetapkan.",
         plannedNote:
-          "Masih dalam perencanaan. MiniBug akan berjalan di atas MiniCore dan mengadopsi batas keamanan yang sama — jail, gate, dan jurnal — untuk menguji target di dalam scope yang Anda tetapkan. Belum tersedia untuk diinstal.",
+          "Masih dalam perencanaan dan belum tersedia untuk diinstal. Rencana awalnya adalah menjalankan pengujian hanya pada target dan scope yang ditetapkan pengguna.",
       },
       en: {
-        tagline: "A security-tooling experiment — finding vulnerabilities before someone else does.",
+        tagline: "A planned security-testing tool for systems within an authorized scope.",
         overview:
-          "MiniBug is an experiment in bug-bounty tooling: it explores targets, maps the attack surface, and reports findings with evidence. Built on MiniCore, with strict scope guardrails.",
-        highlights: [
-          "Automated attack-surface mapping",
-          "Testing wrapped in strict scope guardrails",
-          "Findings reported with step-by-step evidence",
-        ],
+          "MiniBug is planned as a security-research tool for bug bounty work. Its features and testing boundaries have not been defined.",
         plannedNote:
-          "Still in planning. MiniBug will run on MiniCore and inherit the same security boundaries — jail, gates, and journal — to test targets within a scope you define. Not yet available to install.",
+          "Still in planning and not available to install. The initial plan is to test only targets and scopes specified by the user.",
       },
     },
   },
@@ -179,28 +169,18 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Asisten serba-guna untuk tugas harian — dari riset hingga otomasi.",
+        tagline: "Eksperimen asisten untuk riset dan otomasi tugas.",
         overview:
-          "MiniBot adalah eksperimen asisten serba-guna: eksplorasi, riset, dan otomasi tugas berulang. Ringan, cepat, dan bisa diarahkan lewat instruksi sederhana.",
-        highlights: [
-          "Eksplorasi & riset multi-langkah",
-          "Otomasi tugas berulang",
-          "Ringan dan diarahkan lewat prompt sederhana",
-        ],
+          "MiniBot direncanakan sebagai asisten untuk riset dan otomasi. Fitur dan ketersediaannya belum ditetapkan.",
         plannedNote:
-          "Masih dalam perencanaan. MiniBot akan menjadi pintu masuk paling mudah ke ekosistem MiniLabs — asisten harian untuk riset dan otomasi tanpa kurva belajar yang curam. Belum tersedia untuk diinstal.",
+          "Masih dalam perencanaan dan belum tersedia untuk diinstal.",
       },
       en: {
-        tagline: "A general-purpose assistant for everyday tasks — from research to automation.",
+        tagline: "A planned assistant for research and task automation.",
         overview:
-          "MiniBot is a general-purpose assistant experiment: exploration, research, and automation of repetitive tasks. Lightweight, fast, and steerable with a simple instruction.",
-        highlights: [
-          "Multi-step exploration & research",
-          "Automation of repetitive tasks",
-          "Lightweight and steerable with a simple prompt",
-        ],
+          "MiniBot is planned as an assistant for research and repetitive task automation. Its features and availability have not been set.",
         plannedNote:
-          "Still in planning. MiniBot will be the easiest entry point into the MiniLabs ecosystem — an everyday assistant for research and automation without a steep learning curve. Not yet available to install.",
+          "Still in planning and not available to install.",
       },
     },
   },
@@ -210,28 +190,28 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "CMS ringan di Cloudflare — gratis, cepat, tanpa server yang harus diurus.",
+        tagline: "Rencana CMS statis untuk menerbitkan konten lewat Cloudflare.",
         overview:
-          "MiniWord adalah CMS statis berbasis Cloudflare (Pages/Workers) — tulis konten, terbitkan, tanpa biaya dan tanpa mengelola server.",
+          "MiniWord direncanakan sebagai CMS statis yang memakai Cloudflare Pages atau Workers. Rincian implementasi dan biaya belum ditetapkan.",
         highlights: [
-          "Layout statis di Cloudflare Pages/Workers",
-          "Tulis konten, terbitkan sekali klik",
-          "Gratis dan tanpa server yang diurus",
+          "Output statis (rencana)",
+          "Rencana alur tulis dan terbitkan",
+          "Dirancang tanpa server yang dikelola sendiri",
         ],
         plannedNote:
-          "Masih dalam perencanaan. MiniWord mengusung pendekatan MiniLabs yang sama: sederhana dan di-deploy ke Cloudflare, sehingga konten Anda berada di edge tanpa biaya dan tanpa infrastruktur sendiri. Belum tersedia untuk diinstal.",
+          "Masih dalam perencanaan dan belum tersedia. Platform, model biaya, dan alur penerbitannya perlu ditetapkan sebelum klaim tersebut dapat dipastikan.",
       },
       en: {
-        tagline: "A lightweight CMS on Cloudflare — free, fast, no server to manage.",
+        tagline: "A planned static CMS for publishing content through Cloudflare.",
         overview:
-          "MiniWord is a static CMS on Cloudflare (Pages/Workers) — write content, publish, with no cost and no server to manage.",
+          "MiniWord is planned as a static CMS using Cloudflare Pages or Workers. Implementation details and costs have not been determined.",
         highlights: [
           "Static output on Cloudflare Pages/Workers",
-          "Write content, publish in one click",
-          "Free, with no server to manage",
+          "Planned writing and publishing flow",
+          "Designed to avoid managing a server",
         ],
         plannedNote:
-          "Still in planning. MiniWord follows the same MiniLabs approach — simple, deployed to Cloudflare, so your content lives on the edge with no cost and no infrastructure of your own. Not yet available to install.",
+          "Still in planning and not available. The platform, pricing model, and publishing flow need to be settled before those claims can be confirmed.",
       },
     },
   },

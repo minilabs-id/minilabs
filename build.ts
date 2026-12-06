@@ -301,6 +301,7 @@ function detailSections(p: Project, lang: Lang, docsAvailable?: Partial<Record<L
       title: t.sourceTitle,
       body: `<p class="pblock__intro">${esc(t.sourceIntro)}</p>
         <p class="project__links">
+          ${p.slug === "minicode" ? `<a class="btn" href="https://github.com/minilabs-id/minicode/releases/download/v0.60.1/win-x64-MiniCode-Setup.zip" download rel="noopener noreferrer">Unduh MiniCode untuk Windows (ZIP)</a><a class="btn btn--ghost" href="https://github.com/minilabs-id/minicode/releases/latest" rel="noopener noreferrer">Semua platform</a>` : ""}
           <a class="btn" href="https://github.com/${p.repo}" rel="noopener noreferrer">${esc(t.githubCta)}</a>
           ${docsBtn}
         </p>`,
