@@ -90,7 +90,7 @@ export const PROJECTS: Project[] = [
         tagline:
           "Coding agent CLI untuk terminal — setiap langkah terlihat, setiap aksi sensitif lewat izin Anda.",
         overview:
-          "MiniCode adalah coding agent CLI di atas kernel MiniCore yang beku, zero-dependency (Bun saja). Sesi interaktif berjalan sebagai TUI fullscreen; tugas sekali-jalan dan CI mengalir sebagai stream JSONL mesin. Perubahan file dijail ke workspace, perintah shell dijaga bash-guard, dan aksi sensitif selalu melewati izin Anda — dilengkapi checkpoint shadow-git dan jurnal mutasi agar resume tidak mengulang buta.",
+          "MiniCode adalah coding agent CLI berbasis Bun dengan versi Desktop native. CLI menyediakan sesi TUI fullscreen dan stream JSONL untuk tugas sekali-jalan atau CI; Desktop memakai daemon lokal. Perubahan file dibatasi workspace, dan aksi sensitif mengikuti izin serta mode kerja. Pada sesi aktif, CLI dan Desktop dapat memberi akses hingga empat root repo tambahan; akses ini dicabut saat keluar dari mode UNRESTRICTED, sementara shell dan eksekusi kode dinonaktifkan selama root tambahan aktif.",
         highlights: [
           "Zero-dependency (Bun), kernel MiniCore ter-freeze",
           "Jail path + bash guard + sandbox (docker / OS)",
@@ -117,7 +117,7 @@ export const PROJECTS: Project[] = [
         tagline:
           "A coding agent CLI for the terminal — every step visible, every sensitive action gated behind your permission.",
         overview:
-          "MiniCode is a coding agent CLI on the frozen MiniCore kernel — zero-dependency (Bun only). Interactive sessions run as a fullscreen TUI; one-shot and CI runs flow as a machine-readable JSONL stream. File changes are jailed to the workspace, shell commands are guarded by a bash-guard, and sensitive actions always pass through your permission — with shadow-git checkpoints and a mutation journal so resume never re-does work blindly.",
+          "MiniCode is a Bun-based coding agent with a native Desktop edition. The CLI provides a fullscreen TUI and a JSONL stream for one-shot tasks or CI; Desktop uses a local daemon. File changes are confined to the workspace, and sensitive actions follow permission and work-mode controls. During an active session, CLI and Desktop can grant access to up to four additional repository roots. Those grants are revoked when leaving UNRESTRICTED, and shell and code execution are disabled while extra roots are active.",
         highlights: [
           "Zero-dependency (Bun), frozen MiniCore kernel",
           "Path jail + bash guard + sandbox (Docker / OS)",
