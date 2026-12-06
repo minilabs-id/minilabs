@@ -95,14 +95,14 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent untuk terminal dan Desktop, dengan langkah kerja yang terlihat dan izin untuk aksi sensitif.",
+          "Coding agent untuk terminal dan Desktop, dengan setiap langkah terlihat dan aksi sensitif menunggu izin Anda.",
         overview:
-          "MiniCode adalah coding agent open-source yang berjalan di terminal (CLI) maupun sebagai aplikasi Desktop. Di terminal Anda mendapat TUI fullscreen atau stream JSONL; versi Desktop memakai daemon lokal. Perubahan file dibatasi ke workspace, dan aksi sensitif menunggu izin Anda.",
+          "MiniCode adalah coding agent open-source yang berjalan di terminal (CLI) maupun sebagai aplikasi Desktop. Di terminal, setiap langkah tampil di layar — TUI fullscreen untuk sesi interaktif, atau output JSONL untuk otomasi; versi Desktop memakai daemon lokal. Perubahan file dibatasi ke workspace, dan aksi sensitif menunggu izin Anda.",
         highlights: [
           "Berjalan di terminal dan Desktop — CLI, TUI, atau aplikasi",
           "Aksi sensitif menunggu izin Anda; perubahan file dibatasi ke workspace",
-          "Sandbox untuk bash: Docker, OS, atau none sesuai kebutuhan",
-          "Terhubung ke MCP dan LSP; sub-agent untuk fan-out paralel",
+          "Eksekusi aman: sandbox Docker, OS, atau tanpa sandbox sesuai kebutuhan",
+          "Terhubung ke MCP dan LSP; sub-agent untuk pekerjaan paralel",
           "Tanpa telemetri dan tanpa dependensi runtime pihak ketiga",
         ],
         install: [
@@ -128,8 +128,8 @@ export const PROJECTS: Project[] = [
         highlights: [
           "Runs in the terminal and Desktop — CLI, TUI, or app",
           "Sensitive actions wait for your approval; file changes stay in the workspace",
-          "Sandboxing for bash: Docker, OS, or none as needed",
-          "Connects to MCP and LSP; sub-agents for parallel fan-out",
+          "Safe execution: Docker, OS, or no sandbox as needed",
+          "Connects to MCP and LSP; sub-agents for parallel work",
           "No telemetry and no third-party runtime dependencies",
         ],
         install: [
