@@ -56,7 +56,12 @@ const stylesCss = readFileSync(join(root, "styles.css"), "utf8").replace(
 // dilokalisasi lewat copy.ts (`heroKicker`).
 const HERO_TITLE = `Ideas are meant<br />to be built.`
 const FOOTER_TAGLINE = "Exploring ideas. Engineering possibilities."
-const statusLabel = { live: "Live", beta: "Beta", planned: "Planned" } as const
+function statusLabel(lang: Lang, status: Project["status"]): string {
+  const t = CHROME[lang]
+  if (status === "live") return t.statusLive
+  if (status === "beta") return t.statusBeta
+  return t.statusPlanned
+}
 const ORG = "https://github.com/minilabs-id"
 
 // og:image butuh raster (banyak platform mengabaikan SVG). Pakai `og.*` bila ada,
@@ -197,8 +202,7 @@ function layout(opts: {
 <link rel="icon" href="${iconIcoUrl}" sizes="any" />
 <link rel="icon" type="image/png" sizes="48x48" href="${icon48Url}" />
 <link rel="apple-touch-icon" sizes="180x180" href="${appleTouchUrl}" />
-<link rel="preload" href="${fontUrl("space-grotesk-var.woff2")}" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="${fontUrl("ibm-plex-mono-500.woff2")}" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="${fontUrl("inter-latin-standard-normal.woff2")}" as="font" type="font/woff2" crossorigin />
 <style>${stylesCss}</style>
 <script>document.documentElement.classList.add("js")</script>
 ${jsonLd}
@@ -248,24 +252,31 @@ function footer(): string {
 function detailSections(p: Project, lang: Lang, docsAvailable?: Partial<Record<Lang, boolean>>): string {
   const t = CHROME[lang]
   const c = p.content[lang]
+  const hasDocs = docsAvailable?.[lang] ?? lang === "id"
+  const docsHref = href(lang, "projects/" + p.slug + "/docs/")
+  const docsBtn =
+    p.repo && hasDocs
+      ? '<p class="project__links"><a class="btn btn--ghost" href="' + docsHref + '">' + esc(t.docsCta) + '</a></p>'
+      : ""
   const sections: Array<{ id: string; title: string; body: string }> = []
 
   if (c.install && c.install.length) {
     const steps = c.install
+      .filter((s) => Boolean(s.command))
       .map(
         (s) => `
         <li class="step">
           <span class="step__label">${esc(s.label)}</span>
           ${s.command ? `<pre class="step__code"><code>${esc(s.command)}</code></pre>` : ""}
-          ${s.href && s.hrefLabel ? `<a class="btn btn--ghost step__download" href="${escAttr(s.href)}" rel="noopener noreferrer">${esc(s.hrefLabel)}</a>` : ""}
         </li>`,
       )
       .join("")
+    const stepList = steps ? '<ol class="steps">' + steps + "</ol>" : ""
     const note = c.installNote ? `<p class="step__note">${esc(c.installNote)}</p>` : ""
     sections.push({
       id: t.anchorInstall,
       title: t.installTitle,
-      body: `<p class="pblock__intro">${esc(t.installIntro)}</p><ol class="steps">${steps}</ol>${note}`,
+      body: `<p class="pblock__intro">${esc(t.installIntro)}</p>${stepList}${note}${docsBtn}`,
     })
   } else if (c.plannedNote) {
     sections.push({
@@ -290,21 +301,12 @@ function detailSections(p: Project, lang: Lang, docsAvailable?: Partial<Record<L
     // hanya muncul bila sumber bahasa itu memang ada. Path tujuannya literal
     // (bukan interpolasi) supaya validator link di `check.ts` bisa membuktikan
     // targetnya ada tanpa menebak nama variabel.
-    const hasDocs = docsAvailable?.[lang] ?? lang === "id"
-    const docsBtn =
-      hasDocs && lang === "en"
-        ? `<a class="btn btn--ghost" href="/en/projects/${p.slug}/docs/">${esc(t.docsCta)}${esc(t.docsCtaNote)}</a>`
-        : hasDocs
-          ? `<a class="btn btn--ghost" href="/projects/${p.slug}/docs/">${esc(t.docsCta)}${esc(t.docsCtaNote)}</a>`
-          : ""
     sections.push({
       id: t.anchorSource,
       title: t.sourceTitle,
       body: `<p class="pblock__intro">${esc(t.sourceIntro)}</p>
         <p class="project__links">
-          ${p.slug === "minicode" ? `<a class="btn" href="https://github.com/minilabs-id/minicode/releases/download/v0.60.1/win-x64-MiniCode-Setup.zip" download rel="noopener noreferrer">Installer Windows (ZIP)</a><a class="btn btn--ghost" href="https://github.com/minilabs-id/minicode/releases/latest" rel="noopener noreferrer">Semua platform</a>` : ""}
           <a class="btn" href="https://github.com/${p.repo}" rel="noopener noreferrer">${esc(t.githubCta)}</a>
-          ${docsBtn}
         </p>`,
     })
   }
@@ -318,6 +320,29 @@ function detailSections(p: Project, lang: Lang, docsAvailable?: Partial<Record<L
     </section>`,
     )
     .join("")
+}
+
+function projectDownloads(project: Project, lang: Lang): string {
+  const t = CHROME[lang]
+  const downloads = (project.content[lang].install ?? []).filter((step) => step.href && step.hrefLabel)
+  if (!downloads.length) return ""
+  const links = downloads
+    .map(
+      (step) =>
+        '<a class="btn" href="' +
+        escAttr(step.href ?? "") +
+        '" rel="noopener noreferrer">' +
+        esc(step.hrefLabel ?? "") +
+        "</a>",
+    )
+    .join("")
+  const installLink =
+    '<a class="btn btn--ghost" href="#' +
+    escAttr(t.anchorInstall) +
+    '">' +
+    esc(t.installCta) +
+    "</a>"
+  return '<div class="project__downloads">' + links + installLink + "</div>"
 }
 
 const urls: string[] = []
@@ -377,7 +402,7 @@ for (const L of LANGS) {
   <a class="card" href="${href(lang, `projects/${p.slug}/`)}">
     <div class="card__head">
       <span class="card__name">${esc(p.name)}</span>
-      <span class="status status--${p.status}">${statusLabel[p.status]}</span>
+      <span class="status status--${p.status}">${statusLabel(lang, p.status)}</span>
     </div>
     <p class="card__tagline">${esc(p.content[lang].tagline)}</p>
   </a>`,
@@ -448,9 +473,10 @@ for (const L of LANGS) {
         <span class="project__eyebrow">${esc(t.projectEyebrow)} ${String(index + 1).padStart(2, "0")}</span>
         <div class="project__title-row">
           <h1 class="project__name">${esc(p.name)}</h1>
-          <span class="status status--${p.status}">${statusLabel[p.status]}</span>
+          <span class="status status--${p.status}">${statusLabel(lang, p.status)}</span>
         </div>
         <p class="project__tagline">${esc(c.tagline)}</p>
+        ${projectDownloads(p, lang)}
       </header>
       <div class="project__lede" data-reveal>
         <p>${esc(c.overview)}</p>
@@ -475,13 +501,15 @@ for (const p of PROJECTS) {
 
     const lang = src.lang
     const t = CHROME[lang]
+    const otherLang: Lang = lang === "id" ? "en" : "id"
+    const hasOtherDocsIndex = (pagesByLang[otherLang] ?? []).length > 0
     // `docsRel` sudah memuat prefiks bahasa, jadi ditaruh langsung di `rel`
     // (tanpa `href()`, yang akan menambahkan prefiks itu untuk kedua kalinya).
     const docsRel = `${prefix(lang)}projects/${p.slug}/docs/`
     const docsPath = `projects/${p.slug}/docs/`
     const docsIndexBody = `
     <article class="project project--docs">
-      <a class="back" href="${homeUrl(lang)}">${esc(t.backToLabs)}</a>
+      <a class="back" href="${href(lang, "projects/" + p.slug + "/")}">← ${esc(p.name)}</a>
       <h1 class="project__name project__name--doc">${esc(p.name)} — ${esc(t.docsIndexTitle)}</h1>
       <ul class="doclist">
         ${pages.map((d) => `<li><a href="/${docsRel}${d.name}/">${esc(d.title)}</a></li>`).join("\n")}
@@ -489,13 +517,14 @@ for (const p of PROJECTS) {
     </article>`
     write(
       `${docsRel}index.html`,
-      layout({ lang, rel: docsPath, title: `${p.name} — ${t.docsIndexTitle}`, desc: `${t.docsIndexTitle} ${p.name}.`, body: docsIndexBody }),
+      layout({ lang, rel: docsPath, title: `${p.name} — ${t.docsIndexTitle}`, desc: `${t.docsIndexTitle} ${p.name}.`, body: docsIndexBody, isSite: hasOtherDocsIndex }),
     )
     urls.push(`${base}/${docsRel}`)
 
     for (const d of pages) {
       const rel = `${docsRel}${d.name}/`
       const docPath = `${docsPath}${d.name}/`
+      const hasOtherLanguagePage = (pagesByLang[otherLang] ?? []).some((page) => page.name === d.name)
       const docBody = `
       <article class="project project--docs">
         <a class="back" href="/${docsRel}">${esc(t.docsBack)}</a>
@@ -504,7 +533,7 @@ for (const p of PROJECTS) {
       </article>`
       write(
         `${rel}index.html`,
-        layout({ lang, rel: docPath, title: `${d.title} — ${p.name}`, desc: `${t.docsIndexTitle} ${p.name}: ${d.title}.`, body: docBody }),
+        layout({ lang, rel: docPath, title: `${d.title} — ${p.name}`, desc: `${t.docsIndexTitle} ${p.name}: ${d.title}.`, body: docBody, isSite: hasOtherLanguagePage }),
       )
       urls.push(`${base}/${rel}`)
       docLinks.push(`- [${p.name}: ${d.title}](${base}/${rel})`)

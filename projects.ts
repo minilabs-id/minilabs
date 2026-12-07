@@ -84,7 +84,7 @@ export const PROJECTS: Project[] = [
         "find a coding agent for the terminal and Desktop",
         "install a Bun-based coding agent that gates sensitive actions behind permissions",
         "run a headless coding agent in CI with a machine-readable JSONL stream",
-        "download the MiniCode Desktop app for Windows or macOS",
+        "download the MiniCode Desktop app for Windows or Linux",
       ],
       metadata: {
         status: "live",
@@ -107,18 +107,31 @@ export const PROJECTS: Project[] = [
         ],
         install: [
           {
-            label: "CLI — pasang lewat Bun (Prasyarat: Bun 1.1.13+):",
+            label: "CLI — pasang Bun 1.1.13+ jika belum tersedia (Windows PowerShell):",
+            command: 'powershell -c "irm bun.sh/install.ps1 | iex"',
+          },
+          {
+            label: "CLI — pasang Bun 1.1.13+ jika belum tersedia (macOS / Linux):",
+            command: "curl -fsSL https://bun.sh/install | bash",
+          },
+          {
+            label: "Pasang MiniCode CLI:",
             command: "bun add -g minicode-ai",
           },
           { label: "Jalankan CLI di terminal:", command: "minicode" },
           {
-            label: "Desktop — unduh installer untuk platform Anda:",
-            href: "https://github.com/minilabs-id/minicode/releases/latest",
-            hrefLabel: "Unduh MiniCode Desktop",
+            label: "Desktop Windows x64:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
+            hrefLabel: "Unduh Windows (.zip)",
+          },
+          {
+            label: "Desktop Linux x64:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/linux-x64-MiniCode-Setup.tar.gz",
+            hrefLabel: "Unduh Linux (.tar.gz)",
           },
         ],
         installNote:
-          "Perintah di atas untuk terminal/macOS/Linux. Di Windows, pasang Bun lewat PowerShell, atau gunakan aplikasi Desktop. Login OAuth, sandbox, dan pembaruan: Dokumentasi → Instalasi.",
+          "CLI memerlukan Bun 1.1.13 atau lebih baru. Windows: ekstrak ZIP lalu jalankan MiniCode-Setup.exe dari folder itu agar file payload tetap berdampingan. Linux: ekstrak TAR.GZ lalu jalankan ./installer. Dokumentasi mencakup login OAuth, sandbox, dan pembaruan.",
       },
       en: {
         tagline:
@@ -134,18 +147,31 @@ export const PROJECTS: Project[] = [
         ],
         install: [
           {
-            label: "CLI — install via Bun (prerequisite: Bun 1.1.13+):",
+            label: "CLI — install Bun 1.1.13+ if needed (Windows PowerShell):",
+            command: 'powershell -c "irm bun.sh/install.ps1 | iex"',
+          },
+          {
+            label: "CLI — install Bun 1.1.13+ if needed (macOS / Linux):",
+            command: "curl -fsSL https://bun.sh/install | bash",
+          },
+          {
+            label: "Install the MiniCode CLI:",
             command: "bun add -g minicode-ai",
           },
           { label: "Run the CLI in your terminal:", command: "minicode" },
           {
-            label: "Desktop — download the installer for your platform:",
-            href: "https://github.com/minilabs-id/minicode/releases/latest",
-            hrefLabel: "Download MiniCode Desktop",
+            label: "Desktop for Windows x64:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
+            hrefLabel: "Download Windows (.zip)",
+          },
+          {
+            label: "Desktop for Linux x64:",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/linux-x64-MiniCode-Setup.tar.gz",
+            hrefLabel: "Download Linux (.tar.gz)",
           },
         ],
         installNote:
-          "The commands above are for macOS/Linux. On Windows, install Bun via PowerShell or use the Desktop app. OAuth login, sandboxing, and updates: Documentation → Installation.",
+          "The CLI requires Bun 1.1.13 or newer. Windows: extract the ZIP and run MiniCode-Setup.exe from that folder so the payload stays beside it. Linux: extract the TAR.GZ and run ./installer. The documentation covers OAuth login, sandboxing, and updates.",
       },
     },
   },

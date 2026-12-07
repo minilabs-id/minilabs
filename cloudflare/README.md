@@ -142,7 +142,7 @@ Cek cache aset (jalankan dua kali — yang pertama boleh `MISS`, kedua harus
 `HIT`):
 
 ```sh
-curl -sI https://minilabs.id/fonts/space-grotesk-var.woff2 | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/fonts/inter-latin-standard-normal.woff2 | grep -i "cf-cache-status\|cache-control"
 # Harapan:
 #   cache-control: public, max-age=31536000, immutable
 #   cf-cache-status: HIT

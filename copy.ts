@@ -51,10 +51,14 @@ export interface SiteCopy {
   aboutCta: string
   projectEyebrow: string
   installTitle: string
+  installCta: string
   installIntro: string
   capabilitiesTitle: string
   roadmapTitle: string
   statusTitle: string
+  statusLive: string
+  statusBeta: string
+  statusPlanned: string
   sourceTitle: string
   sourceIntro: string
   githubCta: string
@@ -111,12 +115,16 @@ export const CHROME: Record<Lang, SiteCopy> = {
     aboutCta: "GitHub ↗",
     projectEyebrow: "Proyek",
     installTitle: "Instalasi",
-    installIntro: "Pasang MiniCode sebagai CLI di terminal, atau unduh aplikasi Desktop.",
+    installCta: "Cara instal",
+    installIntro: "Pasang CLI dengan Bun, atau unduh installer Windows dan Linux langsung dari sini.",
     capabilitiesTitle: "Kemampuan",
     roadmapTitle: "Rencana",
     statusTitle: "Status",
-    sourceTitle: "Kode & dokumentasi",
-    sourceIntro: "Buka kode sumber, rilis, atau panduan MiniCode.",
+    statusLive: "Tersedia",
+    statusBeta: "Beta",
+    statusPlanned: "Dalam rencana",
+    sourceTitle: "Kode sumber",
+    sourceIntro: "Lihat kode sumber MiniCode.",
     githubCta: "GitHub ↗",
     docsCta: "Dokumentasi →",
     docsCtaNote: "",
@@ -167,12 +175,16 @@ export const CHROME: Record<Lang, SiteCopy> = {
     aboutCta: "GitHub ↗",
     projectEyebrow: "Project",
     installTitle: "Install",
-    installIntro: "Install MiniCode as a CLI in the terminal, or download the Desktop app.",
+    installCta: "Install guide",
+    installIntro: "Install the CLI with Bun, or download the Windows and Linux installers directly here.",
     capabilitiesTitle: "Capabilities",
     roadmapTitle: "Roadmap",
     statusTitle: "Status",
-    sourceTitle: "Code & documentation",
-    sourceIntro: "Open the MiniCode source, releases, or guides.",
+    statusLive: "Available",
+    statusBeta: "Beta",
+    statusPlanned: "Planned",
+    sourceTitle: "Source code",
+    sourceIntro: "View the MiniCode source code.",
     githubCta: "GitHub ↗",
     docsCta: "Documentation →",
     docsCtaNote: "",
