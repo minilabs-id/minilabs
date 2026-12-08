@@ -95,15 +95,15 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent untuk terminal dan Desktop, dengan setiap langkah terlihat dan aksi sensitif menunggu izin Anda.",
+          "Coding agent untuk terminal dan Desktop, dengan langkah kerja yang terlihat dan aksi sensitif mengikuti mode izin.",
         overview:
-          "MiniCode adalah coding agent open-source yang berjalan di terminal (CLI) maupun sebagai aplikasi Desktop. Di terminal, setiap langkah tampil di layar — TUI fullscreen untuk sesi interaktif, atau output JSONL untuk otomasi; versi Desktop memakai daemon lokal. Perubahan file dibatasi ke workspace, dan aksi sensitif menunggu izin Anda.",
+          "MiniCode adalah coding agent open-source yang berjalan di terminal (CLI) maupun sebagai aplikasi Desktop. Di terminal, setiap langkah tampil di layar — TUI fullscreen untuk sesi interaktif, atau output JSONL untuk otomasi; versi Desktop memakai daemon lokal. Akses file mengikuti workspace dan kebijakan akses yang aktif; aksi sensitif mengikuti mode izin yang dipilih.",
         highlights: [
           "Berjalan di terminal dan Desktop — CLI, TUI, atau aplikasi",
-          "Aksi sensitif menunggu izin Anda; perubahan file dibatasi ke workspace",
-          "Eksekusi aman: sandbox Docker, OS, atau tanpa sandbox sesuai kebutuhan",
+          "Aksi sensitif mengikuti mode izin; akses file mengikuti workspace dan kebijakan aktif",
+          "Pilihan eksekusi mencakup sandbox Docker/OS atau tanpa sandbox",
           "Terhubung ke MCP dan LSP; sub-agent untuk pekerjaan paralel",
-          "Tanpa telemetri dan tanpa dependensi runtime pihak ketiga",
+          "Tidak mengirim telemetri; jejak run lokal dapat dimatikan",
         ],
         install: [
           {
@@ -135,15 +135,15 @@ export const PROJECTS: Project[] = [
       },
       en: {
         tagline:
-          "A coding agent for the terminal and Desktop, with visible steps and permission checks for sensitive actions.",
+          "A coding agent for the terminal and Desktop, with visible steps and sensitive actions governed by the selected permission mode.",
         overview:
-          "MiniCode is an open-source coding agent that runs in the terminal (CLI) or as a Desktop app. The terminal offers a fullscreen TUI or JSONL stream; the Desktop build uses a local daemon. File changes stay within the workspace, and sensitive actions wait for your approval.",
+          "MiniCode is an open-source coding agent that runs in the terminal (CLI) or as a Desktop app. The terminal offers a fullscreen TUI or JSONL stream; the Desktop build uses a local daemon. File access follows the active workspace and permission policy; sensitive actions follow the selected permission mode.",
         highlights: [
           "Runs in the terminal and Desktop — CLI, TUI, or app",
-          "Sensitive actions wait for your approval; file changes stay in the workspace",
-          "Safe execution: Docker, OS, or no sandbox as needed",
+          "Sensitive actions follow the permission mode; file access follows the active workspace and policy",
+          "Choose Docker/OS sandboxing or run without a sandbox",
           "Connects to MCP and LSP; sub-agents for parallel work",
-          "No telemetry and no third-party runtime dependencies",
+          "No telemetry is sent; local run traces can be disabled",
         ],
         install: [
           {
@@ -223,28 +223,18 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Rencana CMS statis untuk menerbitkan konten lewat Cloudflare.",
+        tagline: "Rencana CMS statis untuk menulis dan menerbitkan konten.",
         overview:
-          "MiniWord direncanakan sebagai CMS statis yang memakai Cloudflare Pages atau Workers. Rincian implementasi dan biaya belum ditetapkan.",
-        highlights: [
-          "Output statis (rencana)",
-          "Rencana alur tulis dan terbitkan",
-          "Dirancang tanpa server yang dikelola sendiri",
-        ],
+          "MiniWord direncanakan sebagai CMS statis. Platform, alur kerja, dan model biaya belum ditetapkan.",
         plannedNote:
-          "Masih dalam perencanaan dan belum tersedia. Platform, model biaya, dan alur penerbitannya perlu ditetapkan sebelum klaim tersebut dapat dipastikan.",
+          "Masih dalam perencanaan dan belum tersedia. Platform, alur penerbitan, dan model biaya belum diputuskan.",
       },
       en: {
-        tagline: "A planned static CMS for publishing content through Cloudflare.",
+        tagline: "A planned static CMS for writing and publishing content.",
         overview:
-          "MiniWord is planned as a static CMS using Cloudflare Pages or Workers. Implementation details and costs have not been determined.",
-        highlights: [
-          "Static output on Cloudflare Pages/Workers",
-          "Planned writing and publishing flow",
-          "Designed to avoid managing a server",
-        ],
+          "MiniWord is planned as a static CMS. Its platform, workflow, and cost model have not been set.",
         plannedNote:
-          "Still in planning and not available. The platform, pricing model, and publishing flow need to be settled before those claims can be confirmed.",
+          "Still in planning and not available. Its platform, publishing workflow, and cost model have not been decided.",
       },
     },
   },
