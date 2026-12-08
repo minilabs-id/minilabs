@@ -121,8 +121,8 @@ export const PROJECTS: Project[] = [
           { label: "Jalankan CLI di terminal:", command: "minicode" },
           {
             label: "Desktop Windows x64:",
-            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
-            hrefLabel: "Unduh Windows (.zip)",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Headless-Setup.exe",
+            hrefLabel: "Unduh Windows (.exe)",
           },
           {
             label: "Desktop Linux x64:",
@@ -131,7 +131,7 @@ export const PROJECTS: Project[] = [
           },
         ],
         installNote:
-          "CLI memerlukan Bun 1.1.13 atau lebih baru. Windows: ekstrak ZIP lalu jalankan MiniCode-Setup.exe dari folder itu agar file payload tetap berdampingan. Linux: ekstrak TAR.GZ lalu jalankan ./installer. Dokumentasi mencakup login OAuth, sandbox, dan pembaruan.",
+          "CLI memerlukan Bun 1.1.13 atau lebih baru. Windows: jalankan installer satu file; instalasi berlangsung untuk pengguna saat ini tanpa jendela installer atau akses admin. Buka MiniCode setelah instalasi selesai. Linux: ekstrak TAR.GZ lalu jalankan ./installer. Dokumentasi mencakup login OAuth, sandbox, dan pembaruan.",
       },
       en: {
         tagline:
@@ -161,8 +161,8 @@ export const PROJECTS: Project[] = [
           { label: "Run the CLI in your terminal:", command: "minicode" },
           {
             label: "Desktop for Windows x64:",
-            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
-            hrefLabel: "Download Windows (.zip)",
+            href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Headless-Setup.exe",
+            hrefLabel: "Download Windows (.exe)",
           },
           {
             label: "Desktop for Linux x64:",
@@ -171,7 +171,7 @@ export const PROJECTS: Project[] = [
           },
         ],
         installNote:
-          "The CLI requires Bun 1.1.13 or newer. Windows: extract the ZIP and run MiniCode-Setup.exe from that folder so the payload stays beside it. Linux: extract the TAR.GZ and run ./installer. The documentation covers OAuth login, sandboxing, and updates.",
+          "The CLI requires Bun 1.1.13 or newer. Windows: run the single-file installer; it installs for the current user without an installer window or admin access. Open MiniCode after installation finishes. Linux: extract the TAR.GZ and run ./installer. The documentation covers OAuth login, sandboxing, and updates.",
       },
     },
   },
