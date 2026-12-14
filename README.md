@@ -37,8 +37,9 @@ sebelum push. CI menjalankan pemeriksaan yang sama.
 | `docs.ts` | Renderer markdown minimal + pengambil `docs/**` dari repo proyek. |
 | `server.ts` | Dev server (sajikan `site/`, rebuild saat sumber berubah). |
 | `check.ts` | Validator/smoke test output build. |
-| `styles.css` | CSS sumber — di-*inline* ke `<head>` tiap halaman saat build (hapus render-blocking). |
-| `fonts/` | Font self-hosted (woff2, subset latin) — disalin ke `site/fonts/`. |
+| `styles.css` | CSS sumber — diminifikasi dan diberi hash konten (`/styles.css?v=…`) untuk cache 1 tahun. |
+| `minify.ts` | Minifier CSS zero-dependency. |
+| `fonts/` | Font self-hosted (Inter woff2, subset latin) — disalin ke `site/fonts/`. |
 | `app.js`, `logo.svg`, `CNAME` | Aset statis yang disalin ke `site/`. |
 | `site/`, `.docs-cache/` | Hasil build & cache klon (gitignored). |
 

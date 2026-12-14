@@ -12,10 +12,12 @@
   "engines": {
     "bun": ">=1.1.13"
   },
-  "packageManager": "bun@1.4.3",
   "scripts": {
     "build": "bun build.ts",
     "dev": "bun server.ts",
     "check": "bun check.ts"
+  },
+  "devDependencies": {
+    "bootstrap-icons": "^1.13.2"
   }
 }

@@ -44,7 +44,7 @@ jobs:
       - name: Build site
         run: bun build.ts
       - name: Validate output
-        run: bun check.ts
+        run: bun check.ts --no-build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: "site"

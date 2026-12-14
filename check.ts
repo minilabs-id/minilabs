@@ -1,23 +1,28 @@
 // Smoke test + validator output build — zero-dependency (`bun check.ts`).
-// Menjalankan build, lalu memeriksa: file wajib, manifest ARD/ai-catalog,
-// struktur HTML (lang, satu <h1>, hook no-JS), link internal, dan sitemap.
+// Menjalankan build (kecuali `--no-build`), lalu memeriksa: file wajib, stylesheet eksternal,
+// manifest ARD/ai-catalog + agent-card.json lokal, struktur HTML (lang, satu <h1>,
+// tidak ada nested <nav>, tidak ada skema berbahaya, panjang <title>, tabel HTML docs),
+// link internal, dan sitemap.
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 
 const root = import.meta.dir
 const site = join(root, "site")
+const skipBuild = process.argv.includes("--no-build")
 
 const failures: string[] = []
 const fail = (msg: string) => failures.push(msg)
 
 // ── 1. Build ─────────────────────────────────────────────────────────────
-const build = Bun.spawnSync(["bun", join(root, "build.ts")], { cwd: root, stdout: "pipe", stderr: "pipe" })
-if (build.exitCode !== 0) {
-  console.error(build.stdout?.toString())
-  console.error(build.stderr?.toString())
-  console.error("[check] build GAGAL")
-  process.exit(1)
+if (!skipBuild) {
+  const build = Bun.spawnSync(["bun", join(root, "build.ts")], { cwd: root, stdout: "pipe", stderr: "pipe" })
+  if (build.exitCode !== 0) {
+    console.error(build.stdout?.toString())
+    console.error(build.stderr?.toString())
+    console.error("[check] build GAGAL")
+    process.exit(1)
+  }
 }
 
 // ── 2. File wajib ────────────────────────────────────────────────────────
@@ -29,6 +34,7 @@ const required = [
   "robots.txt",
   "llms.txt",
   ".nojekyll",
+  "styles.css",
   "app.js",
   "logo.svg",
   "favicon.ico",
@@ -45,8 +51,24 @@ for (const f of required) {
   if (!existsSync(join(site, f))) fail(`file wajib hilang: site/${f}`)
 }
 
-// ── 3. Manifest ARD + ai-catalog ─────────────────────────────────────────
+// Verifikasi CSS eksternal memuat :focus-visible dan scroll-margin-top
+if (existsSync(join(site, "styles.css"))) {
+  const css = readFileSync(join(site, "styles.css"), "utf8")
+  if (!css.includes(":focus-visible")) fail("styles.css: aturan :focus-visible hilang")
+  if (!css.includes("scroll-margin-top")) fail("styles.css: scroll-margin-top hilang")
+}
+
+// ── 3. Manifest ARD + ai-catalog + agent-card lokal ──────────────────────
 const URN = /^urn:air:[a-zA-Z0-9.-]+(:[a-zA-Z0-9._-]+)+$/
+
+function readJson(p: string): any {
+  try {
+    return JSON.parse(readFileSync(join(site, p), "utf8"))
+  } catch (err) {
+    fail(`${p}: JSON tidak valid (${(err as Error).message})`)
+    return null
+  }
+}
 
 function checkEntries(label: string, entries: unknown): void {
   if (!Array.isArray(entries) || entries.length === 0) {
@@ -70,6 +92,22 @@ function checkEntries(label: string, entries: unknown): void {
     if (hasUrl && !/^https?:\/\//.test(e.url as string)) {
       fail(`${label}: entri[${i}].url bukan URL http(s)`)
     }
+    // Pastikan entri agent-card+json menunjuk ke berkas JSON lokal yang valid
+    if (e.type === "application/agent-card+json" && typeof e.url === "string") {
+      if (!e.url.startsWith("https://minilabs.id/") || !e.url.endsWith(".json")) {
+        fail(`${label}: entri[${i}] bertipe application/agent-card+json harus menunjuk ke dokumen .json (${e.url})`)
+      } else {
+        const localRel = e.url.replace("https://minilabs.id/", "")
+        if (!existsSync(join(site, localRel))) {
+          fail(`${label}: dokumen agent-card hilang di site/${localRel}`)
+        } else {
+          const card = readJson(localRel)
+          if (card && (!card.name || !card.identifier || !Array.isArray(card.capabilities))) {
+            fail(`${localRel}: field wajib agent-card (name/identifier/capabilities) tidak lengkap`)
+          }
+        }
+      }
+    }
     if (Array.isArray(e.representativeQueries)) {
       const n = (e.representativeQueries as unknown[]).length
       if (n < 2 || n > 5) fail(`${label}: entri[${i}].representativeQueries harus 2–5 (ada ${n})`)
@@ -77,15 +115,6 @@ function checkEntries(label: string, entries: unknown): void {
       fail(`${label}: entri[${i}].representativeQueries disarankan (min 2)`)
     }
   })
-}
-
-function readJson(p: string): any {
-  try {
-    return JSON.parse(readFileSync(join(site, p), "utf8"))
-  } catch (err) {
-    fail(`${p}: JSON tidak valid (${(err as Error).message})`)
-    return null
-  }
 }
 
 // ard.json
@@ -110,7 +139,7 @@ function readJson(p: string): any {
   }
 }
 
-// ── 4. HTML: lang, satu <h1>, hook no-JS, rel=ard, link internal ─────────
+// ── 4. HTML: lang, satu <h1>, hook no-JS, stylesheet eksternal, keamanan ─
 function* htmlFiles(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name)
@@ -126,6 +155,7 @@ function targetExists(urlPath: string): boolean {
 }
 
 let htmlCount = 0
+let docTablesCount = 0
 const seenLinks = new Set<string>()
 for (const file of htmlFiles(site)) {
   htmlCount++
@@ -140,13 +170,37 @@ for (const file of htmlFiles(site)) {
   if (!html.includes('name="robots"')) fail(`${rel}: meta robots hilang`)
   if (!html.includes('property="og:image:alt"')) fail(`${rel}: og:image:alt hilang`)
   if (!html.includes('name="twitter:image:alt"')) fail(`${rel}: twitter:image:alt hilang`)
-  if (!html.includes(":focus-visible")) fail(`${rel}: CSS :focus-visible hilang`)
+  if (!/<link rel="stylesheet" href="\/styles\.css\?v=[^"]+"/.test(html)) {
+    fail(`${rel}: link stylesheet eksternal /styles.css?v=... hilang`)
+  }
+  // Cegah <nav> bersarang di dalam <nav>
+  if (/<nav\b[^>]*>(?:(?!<\/nav>)[\s\S])*<nav\b/i.test(html)) {
+    fail(`${rel}: ditemukan elemen <nav> bersarang di dalam <nav>`)
+  }
+  // Pastikan <title> ringkas (tidak bocor heading ratusan karakter)
+  const titleMatch = /<title>([^<]+)<\/title>/.exec(html)
+  if (!titleMatch) {
+    fail(`${rel}: <title> hilang`)
+  } else if (titleMatch[1]!.length > 110) {
+    fail(`${rel}: <title> terlalu panjang (${titleMatch[1]!.length} karakter)`)
+  }
+  if (!html.includes('name="description"')) fail(`${rel}: meta description hilang`)
+
+  // Cegah skema berbahaya pada href/src
+  if (/(?:href|src)="(?:\s*(?:javascript|vbscript|data):)/i.test(html)) {
+    fail(`${rel}: ditemukan skema URL berbahaya (javascript:/data:/vbscript:)`)
+  }
+
   if (rel.includes("/docs/")) {
     const expectedLang = rel.startsWith("en/") ? "en" : "id"
     if (!html.includes(`hreflang="${expectedLang}"`)) fail(`${rel}: hreflang ${expectedLang} hilang`)
+    if (!html.includes('class="gb-shell"')) fail(`${rel}: layout GitBook (.gb-shell) hilang`)
+    if (html.includes('class="trow"')) fail(`${rel}: masih ada tabel diratakan sebagai <p class="trow">`)
+    if (html.includes("<table>")) docTablesCount++
   }
-  for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^\"]+)"[^>]*>/g)) {
-    if (!/rel="[^\"]*\bnoopener\b[^\"]*\bnoreferrer\b[^\"]*"/.test(m[0]!)) {
+
+  for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/g)) {
+    if (!/rel="[^"]*\bnoopener\b[^"]*\bnoreferrer\b[^"]*"/.test(m[0]!)) {
       fail(`${rel}: tautan eksternal tanpa rel noopener noreferrer: ${m[1]}`)
     }
   }
@@ -155,15 +209,13 @@ for (const file of htmlFiles(site)) {
   }
   if (rel.includes("404.html") && !html.includes('content="noindex,nofollow"')) fail(`${rel}: halaman 404 harus noindex,nofollow`)
   if (!/href="\/favicon\.ico(\?v=[^"]+)?"/.test(html)) fail(`${rel}: favicon.ico link (versioned) hilang`)
-  if (!/href="\/favicon-48x48\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon link (versioned) hilang`)
+  if (!/href="\/favicon-48x48\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 48x48 link hilang`)
+  if (!/href="\/favicon-192x192\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 192x192 link hilang`)
   if (!/href="\/apple-touch-icon\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: apple-touch-icon link (versioned) hilang`)
   if (existsSync(join(site, "og.png")) || existsSync(join(site, "og.jpg")) || existsSync(join(site, "og.jpeg")) || existsSync(join(site, "og.webp"))) {
     if (rel !== "404.html" && !html.includes('property="og:image:width"')) fail(`${rel}: og:image:width hilang`)
     if (rel !== "404.html" && !html.includes('property="og:image:height"')) fail(`${rel}: og:image:height hilang`)
     if (rel !== "404.html" && !html.includes('property="og:image:type"')) fail(`${rel}: og:image:type hilang`)
-  }
-  if (!html.includes("<title>") || !html.includes('name="description"')) {
-    fail(`${rel}: <title>/description hilang`)
   }
 
   for (const m of html.matchAll(/(?:href|src)="([^"]*)"/g)) {
@@ -173,6 +225,10 @@ for (const file of htmlFiles(site)) {
     seenLinks.add(path)
     if (!targetExists(path)) fail(`${rel}: link internal rusak → ${link}`)
   }
+}
+
+if (docTablesCount === 0) {
+  fail("docs: tidak ditemukan satu pun <table> HTML asli di halaman dokumentasi")
 }
 
 // ── 5. sitemap + robots ──────────────────────────────────────────────────
@@ -189,8 +245,6 @@ for (const file of htmlFiles(site)) {
 {
   const robots = readFileSync(join(site, "robots.txt"), "utf8")
   if (!robots.includes("Sitemap: https://minilabs.id/sitemap.xml")) fail("robots.txt: Sitemap hilang")
-  // Directive tak dikenal (mis. "Agentmap:") membuat validator menolak file.
-  // Hanya directive standar yang boleh aktif; sisanya harus jadi komentar.
   for (const line of robots.split("\n")) {
     const trimmed = line.trim()
     if (!trimmed || trimmed.startsWith("#")) continue
@@ -207,5 +261,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `[check] ok — ${htmlCount} halaman HTML, ${seenLinks.size} link internal unik, manifest ARD valid.`,
+  `[check] ok — ${htmlCount} halaman HTML (${docTablesCount} docs bertabel), ${seenLinks.size} link internal unik, styles.css & manifest ARD/agent-card valid.`,
 )

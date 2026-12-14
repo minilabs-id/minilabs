@@ -1,20 +1,23 @@
 // Dokumentasi proyek — render markdown `docs/**/*.md` dan `docs-en/**/*.md` dari
-// repo proyek lain menjadi halaman HTML di minilabs. Sumber docs = repo masing-masing
-// (single source of truth). Workflow deploy dijadwalkan + dispatch agar halaman ikut ter-update.
+// repo proyek lain menjadi halaman dokumentasi gaya GitBook di minilabs.
+// Sumber docs = repo masing-masing (single source of truth).
 //
-// Renderer ini sengaja minimal (zero-dependency) tetapi menutup celah yang dulu
-// ada: escape atribut, gambar, paragraf multi-baris, link relatif, subfolder,
-// dan heading unicode.
+// Zero-dependency: mendukung tabel HTML asli, blockquote multi-baris, daftar bersarang,
+// task list, sanitasi skema URL (allowlist), heading anchor `#`, ekstraksi TOC (h2/h3),
+// pengantar README.md, tombol salin kode, dan SUMMARY.md.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs"
-import { dirname, join, posix } from "node:path"
-import { type Lang } from "./copy.ts"
+import { join, posix } from "node:path"
+import { CHROME, type Lang } from "./copy.ts"
+import { bi } from "./icons.ts"
 
 const META = new Set(["readme.md", "summary.md"])
+const ALLOWED_LINK_SCHEMES = new Set(["http:", "https:", "mailto:"])
+const ALLOWED_IMG_SCHEMES = new Set(["http:", "https:"])
 
 // ── Escape ───────────────────────────────────────────────────────────────
 /** Escape untuk simpul teks. */
-function esc(s: string): string {
+export function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -22,12 +25,44 @@ function esc(s: string): string {
 }
 
 /** Escape untuk nilai atribut (termasuk tanda kutip). */
-function escAttr(s: string): string {
+export function escAttr(s: string): string {
   return esc(s).replace(/"/g, "&quot;")
 }
 
+/** Hapus sintaks markdown inline sederhana untuk label teks polos (TOC / judul). */
+export function stripInlineMarkdown(s: string): string {
+  return s
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/\b_([^_\n]+)_\b/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+/**
+ * Bersihkan judul heading yang kelewat panjang (mis. changelog inline di H1)
+ * agar `<title>`, meta description, dan indeks tetap ringkas & mudah dibaca.
+ */
+export function summarizeTitle(raw: string, maxLen = 78): { short: string; subtitle?: string } {
+  const clean = stripInlineMarkdown(raw)
+  if (clean.length <= maxLen) return { short: clean }
+
+  const paren = /^([^(]{4,72}?)\s*\((.+)\)$/.exec(clean)
+  if (paren) {
+    return { short: paren[1]!.trim(), subtitle: paren[2]!.trim() }
+  }
+
+  const slice = clean.slice(0, maxLen)
+  const lastSpace = slice.lastIndexOf(" ")
+  const cut = lastSpace > 24 ? slice.slice(0, lastSpace) : slice
+  return { short: `${cut.replace(/[,:;—–-]+$/, "").trim()}…`, subtitle: clean }
+}
+
 // ── Markdown → HTML ──────────────────────────────────────────────────────
-/** Konteks tautan: proyek + direktori dokumen saat ini (relatif, POSIX). */
 export interface DocLinkContext {
   slug: string
   repo: string
@@ -39,7 +74,17 @@ export interface DocLinkContext {
   lang?: Lang
 }
 
-const hasScheme = (u: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(u)
+export interface DocHeading {
+  id: string
+  text: string
+  level: 2 | 3
+}
+
+const schemeOf = (u: string): string | null => {
+  const cleaned = u.replace(/[\u0000-\u001f\u007f\s]+/g, "")
+  const m = /^([a-z][a-z0-9+.-]*:)/i.exec(cleaned)
+  return m ? m[1]!.toLowerCase() : null
+}
 
 function splitHash(u: string): [string, string] {
   const i = u.indexOf("#")
@@ -47,36 +92,67 @@ function splitHash(u: string): [string, string] {
 }
 
 /**
- * Ubah tautan markdown relatif menjadi URL yang benar-benar ada di situs:
- * - `.md` → halaman docs (slug-aware) agar tidak hardcode ke satu proyek.
- * - aset relatif (gambar, dsb.) → `raw` di repo, karena tidak ikut dibangun.
- * - skema/`#`/`/` absolut → dibiarkan.
+ * Validasi & ubah tautan markdown menjadi URL aman yang benar-benar ada:
+ * - Skema berbahaya (`javascript:`, `data:`, `vbscript:`, dll.) ditolak → `null`.
+ * - `.md` relatif dalam `docsDir` → halaman docs di situs.
+ * - `README.md` dalam `docsDir` → halaman indeks docs di situs.
+ * - `../docs/<file>.md` dari `docs-en/` → halaman docs bahasa ID di situs.
+ * - `.md` di luar akar docs / `SUMMARY.md` → tautan blob di repo GitHub.
+ * - Aset relatif (gambar, dsb.) → `raw` di repo GitHub.
  */
-export function resolveDocLink(u: string, ctx: DocLinkContext): string {
-  if (hasScheme(u) || u.startsWith("#") || u.startsWith("//") || u.startsWith("/")) return u
+export function resolveDocLink(
+  rawUrl: string,
+  ctx: DocLinkContext,
+  kind: "link" | "image" = "link",
+): string | null {
+  const u = rawUrl.trim()
+  if (!u) return null
+
+  const scheme = schemeOf(u)
+  if (scheme) {
+    const allowed = kind === "image" ? ALLOWED_IMG_SCHEMES : ALLOWED_LINK_SCHEMES
+    return allowed.has(scheme) ? u : null
+  }
+  if (u.startsWith("//")) return `https:${u}`
+  if (u.startsWith("#")) return kind === "image" ? null : u
+  if (u.startsWith("/")) return u
+
   const [pathPart, hash] = splitHash(u)
-  if (!pathPart) return u
+  if (!pathPart) return kind === "image" ? null : u
 
   const docsDir = ctx.docsDir ?? "docs"
   const lang = ctx.lang ?? (docsDir === "docs-en" ? "en" : "id")
   const langPrefix = lang === "en" ? "en/" : ""
-  if (/\.md$/i.test(pathPart)) {
+
+  if (kind === "link" && /\.md$/i.test(pathPart)) {
     const baseName = pathPart.split("/").pop()?.toLowerCase() ?? ""
-    if (META.has(baseName)) {
-      const repoPath = posix.normalize(posix.join(docsDir, ctx.dir, pathPart))
-      return `https://github.com/${ctx.repo}/blob/HEAD/${repoPath}${hash}`
+    const joinedInRepo = posix.normalize(posix.join(docsDir, ctx.dir, pathPart))
+
+    // README.md di akar folder docs diarahkan ke halaman pengantar/indeks docs di situs
+    if (baseName === "readme.md" && (joinedInRepo === "docs/README.md" || joinedInRepo === "docs-en/README.md")) {
+      return joinedInRepo.startsWith("docs-en/")
+        ? `/en/projects/${ctx.slug}/docs/${hash}`
+        : `/projects/${ctx.slug}/docs/${hash}`
     }
-    // Tautan keluar dari akar docs yang dirender (mis. `../TERMINAL_CONTRACT.md`
-    // dari `docs-en/`) bukan halaman di situs, jadi diarahkan ke berkas di repo
-    // alih-alih membangun URL halaman yang pasti 404. Kedalaman `..` dihitung
-    // manual karena `posix.normalize` mengangkat `..` pada path relatif, dan
-    // join akar-docs dengan hasil normalisasi membuang `..` tanpa terlihat.
+
+    if (META.has(baseName)) {
+      return `https://github.com/${ctx.repo}/blob/HEAD/${joinedInRepo}${hash}`
+    }
+
+    // Tautan lintas bahasa antar folder docs (`../docs/FOO.md` atau `../docs-en/FOO.md`)
+    if (joinedInRepo.startsWith("docs/")) {
+      const target = joinedInRepo.slice("docs/".length).replace(/\.md$/i, "")
+      return `/projects/${ctx.slug}/docs/${target}/${hash}`
+    }
+    if (joinedInRepo.startsWith("docs-en/")) {
+      const target = joinedInRepo.slice("docs-en/".length).replace(/\.md$/i, "")
+      return `/en/projects/${ctx.slug}/docs/${target}/${hash}`
+    }
+
     const depth = ctx.dir === "" ? 0 : ctx.dir.split("/").length
     const up = pathPart.split("/").filter((seg) => seg === "..").length
     if (up > depth) {
-      // Target di atas akar docs bukan halaman yang dirender; tautkan ke repo.
-      const repoPath = posix.normalize(posix.join(docsDir, ctx.dir, pathPart))
-      return `https://github.com/${ctx.repo}/blob/HEAD/${repoPath}${hash}`
+      return `https://github.com/${ctx.repo}/blob/HEAD/${joinedInRepo}${hash}`
     }
     const base = posix
       .normalize(posix.join(ctx.dir, pathPart.replace(/\.md$/i, "")))
@@ -89,27 +165,39 @@ export function resolveDocLink(u: string, ctx: DocLinkContext): string {
 }
 
 function inline(s: string, ctx: DocLinkContext): string {
-  // Code span dilindungi lebih dulu agar `*`/`_` di dalamnya tidak jadi markup.
   const codes: string[] = []
   let t = esc(s).replace(/`([^`]+)`/g, (_m, c: string) => {
     codes.push(c)
     return `\u0000${codes.length - 1}\u0000`
   })
 
+  const tokens: string[] = []
+  const stash = (html: string): string => {
+    tokens.push(html)
+    return `\u0001${tokens.length - 1}\u0001`
+  }
+
   t = t
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, alt: string, u: string) => {
-      return `<img src="${escAttr(resolveDocLink(u, ctx))}" alt="${escAttr(alt)}" loading="lazy" decoding="async" />`
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:&quot;[^&]*&quot;|"[^"]*"))?\)/g, (_m, alt: string, u: string) => {
+      const resolved = resolveDocLink(u, ctx, "image")
+      if (!resolved) return alt ? esc(alt) : ""
+      return stash(
+        `<img src="${escAttr(resolved)}" alt="${escAttr(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`,
+      )
     })
-    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, label: string, u: string) => {
-      const href = resolveDocLink(u, ctx)
-      const rel = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href) ? ` rel="noopener noreferrer"` : ""
-      return `<a href="${escAttr(href)}"${rel}>${label}</a>`
+    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+(?:&quot;[^&]*&quot;|"[^"]*"))?\)/g, (_m, label: string, u: string) => {
+      const resolved = resolveDocLink(u, ctx, "link")
+      if (!resolved) return label
+      const isExternal = /^(?:https?:|mailto:|\/\/)/i.test(resolved)
+      const rel = isExternal ? ` rel="noopener noreferrer"` : ""
+      return stash(`<a href="${escAttr(resolved)}"${rel}>${label}</a>`)
     })
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/__([^_]+)__/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-    .replace(/\b_([^_\n]+)_\b/g, "<em>$1</em>")
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>")
 
+  t = t.replace(/\u0001(\d+)\u0001/g, (_m, i: string) => tokens[Number(i)]!)
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => `<code>${codes[Number(i)]!}</code>`)
 }
 
@@ -118,7 +206,7 @@ function makeSlugger(): (s: string) => string {
   const seen = new Map<string, number>()
   return (s: string) => {
     const base =
-      s
+      stripInlineMarkdown(s)
         .toLowerCase()
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -131,20 +219,76 @@ function makeSlugger(): (s: string) => string {
   }
 }
 
-export function mdToHtml(md: string, ctx: DocLinkContext): string {
+/** Pisahkan baris tabel Markdown tanpa memotong `|` di dalam backtick atau `\|`. */
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "")
+  const cells: string[] = []
+  let cur = ""
+  let inCode = false
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i]!
+    if (ch === "\\" && trimmed[i + 1] === "|" && !inCode) {
+      cur += "|"
+      i++
+      continue
+    }
+    if (ch === "`") {
+      inCode = !inCode
+      cur += ch
+      continue
+    }
+    if (ch === "|" && !inCode) {
+      cells.push(cur.trim())
+      cur = ""
+      continue
+    }
+    cur += ch
+  }
+  cells.push(cur.trim())
+  return cells
+}
+
+function isTableDivider(line: string): boolean {
+  if (!/^\s*\|?[\s:|-]+\|?\s*$/.test(line)) return false
+  const cells = splitTableRow(line)
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c))
+}
+
+function parseAlignments(line: string): Array<"left" | "center" | "right" | null> {
+  return splitTableRow(line).map((c) => {
+    const left = c.startsWith(":")
+    const right = c.endsWith(":")
+    if (left && right) return "center"
+    if (right) return "right"
+    if (left) return "left"
+    return null
+  })
+}
+
+export interface RenderedMarkdown {
+  html: string
+  headings: DocHeading[]
+}
+
+export function renderMarkdown(md: string, ctx: DocLinkContext): RenderedMarkdown {
   const lines = md.split(/\r?\n/)
   const out: string[] = []
+  const headings: DocHeading[] = []
   const slug = makeSlugger()
+  const lang: Lang = ctx.lang ?? (ctx.docsDir === "docs-en" ? "en" : "id")
+  const copyCopy = CHROME[lang]
+
   let inCode = false
   let codeLang = ""
   let code: string[] = []
-  let list: "ul" | "ol" | null = null
   let para: string[] = []
+  let bq: string[] = []
+  const listStack: Array<{ kind: "ul" | "ol"; indent: number }> = []
 
-  const closeList = () => {
-    if (list) {
-      out.push(`</${list}>`)
-      list = null
+  const closeLists = (targetIndent = -1) => {
+    while (listStack.length > 0 && listStack[listStack.length - 1]!.indent > targetIndent) {
+      const top = listStack.pop()!
+      out.push(`</${top.kind}>`)
     }
   }
 
@@ -155,10 +299,35 @@ export function mdToHtml(md: string, ctx: DocLinkContext): string {
     }
   }
 
+  const flushBq = () => {
+    if (bq.length) {
+      const groups: string[][] = [[]]
+      for (const l of bq) {
+        if (l.trim() === "") {
+          if (groups[groups.length - 1]!.length) groups.push([])
+        } else {
+          groups[groups.length - 1]!.push(l.trim())
+        }
+      }
+      const inner = groups
+        .filter((g) => g.length > 0)
+        .map((g) => `<p>${inline(g.join(" "), ctx)}</p>`)
+        .join("")
+      if (inner) out.push(`<blockquote>${inner}</blockquote>`)
+      bq = []
+    }
+  }
+
   const flushCode = () => {
     if (inCode) {
+      const langLabel = codeLang ? `<span class="codeblock__lang">${esc(codeLang)}</span>` : `<span></span>`
       out.push(
-        `<pre><code${codeLang ? ` class="language-${escAttr(codeLang)}"` : ""}>${esc(code.join("\n"))}</code></pre>`,
+        `<div class="codeblock">` +
+          `<div class="codeblock__bar">${langLabel}` +
+          `<button type="button" class="copy-btn" data-copy data-copied-label="${escAttr(copyCopy.copiedBtn)}" aria-label="${escAttr(copyCopy.copyCodeAria)}"><span class="copy-btn__icon copy-btn__icon--idle">${bi("clipboard")}</span><span class="copy-btn__icon copy-btn__icon--done">${bi("check2")}</span><span class="copy-btn__text">${esc(copyCopy.copyBtn)}</span></button>` +
+          `</div>` +
+          `<pre><code${codeLang ? ` class="language-${escAttr(codeLang)}"` : ""}>${esc(code.join("\n"))}</code></pre>` +
+          `</div>`,
       )
       code = []
       codeLang = ""
@@ -169,16 +338,18 @@ export function mdToHtml(md: string, ctx: DocLinkContext): string {
   const flushBlock = () => {
     flushCode()
     flushPara()
-    closeList()
+    flushBq()
+    closeLists(-1)
   }
 
-  for (const line of lines) {
-    if (line.startsWith("```")) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (line.trimStart().startsWith("```")) {
       if (inCode) {
         flushCode()
       } else {
         flushBlock()
-        codeLang = line.slice(3).trim()
+        codeLang = line.trimStart().slice(3).trim().split(/\s+/)[0] ?? ""
         inCode = true
       }
       continue
@@ -191,81 +362,247 @@ export function mdToHtml(md: string, ctx: DocLinkContext): string {
       flushBlock()
       continue
     }
-    // heading
+
+    // Blockquote (gabungkan baris `>` berurutan menjadi satu elemen)
+    const bqMatch = /^>\s?(.*)$/.exec(line)
+    if (bqMatch) {
+      flushPara()
+      closeLists(-1)
+      bq.push(bqMatch[1]!)
+      continue
+    }
+    if (bq.length) flushBq()
+
+    // Heading + anchor `#` untuk H2/H3
     const h = /^(#{1,6})\s+(.*)$/.exec(line)
     if (h) {
       flushBlock()
       const lvl = h[1]!.length
-      out.push(`<h${lvl} id="${slug(h[2]!)}">${inline(h[2]!, ctx)}</h${lvl}>`)
-      continue
-    }
-    // unordered / ordered list
-    const ul = /^\s*[-*+]\s+(.*)$/.exec(line)
-    const ol = /^\s*\d+[.)]\s+(.*)$/.exec(line)
-    if (ul || ol) {
-      flushPara()
-      const kind = ul ? "ul" : "ol"
-      if (list !== kind) {
-        closeList()
-        out.push(`<${kind}>`)
-        list = kind
+      const rawText = h[2]!.trim()
+      const id = slug(rawText)
+      const plainText = stripInlineMarkdown(rawText)
+      let anchor = ""
+      if (lvl === 2 || lvl === 3) {
+        headings.push({ id, text: plainText, level: lvl })
+        anchor = `<a class="heading-anchor" href="#${escAttr(id)}" aria-label="${escAttr(`${copyCopy.headingAnchorAria}: ${plainText}`)}">#</a>`
       }
-      out.push(`<li>${inline((ul ?? ol)![1]!, ctx)}</li>`)
+      out.push(`<h${lvl} id="${escAttr(id)}">${inline(rawText, ctx)}${anchor}</h${lvl}>`)
       continue
     }
-    // table (baris | a | b |) — divider dilewati, isi jadi <p class="trow">
-    if (/^\s*\|.*\|\s*$/.test(line)) {
-      flushBlock()
-      const cells = line
-        .trim()
-        .replace(/^\||\|$/g, "")
-        .split("|")
-        .map((c) => c.trim())
-      if (!/^[\s:-]+$/.test(cells.join(""))) {
-        out.push(`<p class="trow">${cells.map((c) => inline(c, ctx)).join(" · ")}</p>`)
-      }
-      continue
-    }
-    // blockquote
-    if (/^>\s?/.test(line)) {
-      flushBlock()
-      out.push(`<blockquote>${inline(line.replace(/^>\s?/, ""), ctx)}</blockquote>`)
-      continue
-    }
-    // horizontal rule
-    if (/^-{3,}$/.test(line.trim())) {
+
+    // Horizontal rule
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
       flushBlock()
       out.push("<hr>")
       continue
     }
-    // paragraf (baris berurutan digabung)
-    closeList()
+
+    // Tabel GFM: baris header + baris pemisah `| --- |`
+    if (line.includes("|") && i + 1 < lines.length && isTableDivider(lines[i + 1]!)) {
+      flushBlock()
+      const headers = splitTableRow(line)
+      const aligns = parseAlignments(lines[i + 1]!)
+      const rows: string[][] = []
+      i += 2
+      while (i < lines.length && lines[i]!.includes("|") && !/^\s*$/.test(lines[i]!)) {
+        if (!isTableDivider(lines[i]!)) {
+          rows.push(splitTableRow(lines[i]!))
+        }
+        i++
+      }
+      i--
+
+      const alignAttr = (idx: number) => (aligns[idx] ? ` style="text-align:${aligns[idx]}"` : "")
+      const thead = `<thead><tr>${headers.map((c, idx) => `<th scope="col"${alignAttr(idx)}>${inline(c, ctx)}</th>`).join("")}</tr></thead>`
+      const tbody = rows.length
+        ? `<tbody>${rows
+            .map(
+              (r) =>
+                `<tr>${headers
+                  .map((_, idx) => `<td${alignAttr(idx)}>${inline(r[idx] ?? "", ctx)}</td>`)
+                  .join("")}</tr>`,
+            )
+            .join("")}</tbody>`
+        : ""
+      out.push(`<div class="table-wrap" tabindex="0"><table>${thead}${tbody}</table></div>`)
+      continue
+    }
+
+    // Unordered / Ordered list (mendukung indentasi bersarang + task list)
+    const ul = /^(\s*)[-*+]\s+(.*)$/.exec(line)
+    const ol = /^(\s*)\d+[.)]\s+(.*)$/.exec(line)
+    if (ul || ol) {
+      flushPara()
+      const kind: "ul" | "ol" = ul ? "ul" : "ol"
+      const rawIndent = (ul ?? ol)![1]!.replace(/\t/g, "  ").length
+      const content = (ul ?? ol)![2]!
+
+      if (listStack.length === 0) {
+        out.push(`<${kind}>`)
+        listStack.push({ kind, indent: rawIndent })
+      } else {
+        const top = listStack[listStack.length - 1]!
+        if (rawIndent > top.indent) {
+          out.push(`<${kind}>`)
+          listStack.push({ kind, indent: rawIndent })
+        } else {
+          closeLists(rawIndent)
+          if (listStack.length === 0 || listStack[listStack.length - 1]!.kind !== kind) {
+            if (listStack.length > 0 && listStack[listStack.length - 1]!.indent === rawIndent) {
+              const prev = listStack.pop()!
+              out.push(`</${prev.kind}>`)
+            }
+            out.push(`<${kind}>`)
+            listStack.push({ kind, indent: rawIndent })
+          }
+        }
+      }
+
+      const task = /^\[([ xX])\]\s+(.*)$/.exec(content)
+      if (task) {
+        const checked = task[1]!.toLowerCase() === "x"
+        out.push(
+          `<li class="task-item"><span class="task-box${checked ? " is-checked" : ""}" aria-hidden="true">${checked ? "✓" : ""}</span><span>${inline(task[2]!, ctx)}</span></li>`,
+        )
+      } else {
+        out.push(`<li>${inline(content, ctx)}</li>`)
+      }
+      continue
+    }
+
+    // Paragraf (baris berurutan digabung)
+    closeLists(-1)
     para.push(line.trim())
   }
   flushBlock()
-  return out.join("\n")
+  return { html: out.join("\n"), headings }
+}
+
+export function mdToHtml(md: string, ctx: DocLinkContext): string {
+  return renderMarkdown(md, ctx).html
+}
+
+// ── Parsing SUMMARY.md (taksonomi & urutan dokumentasi) ──────────────────
+export interface SummaryEntry {
+  title: string
+  /** Nama halaman lokal dalam docsDir (tanpa `.md`), atau null jika tautan eksternal/lintas bahasa. */
+  localName: string | null
+  /** URL tujuan jika bukan dokumen lokal di docsDir saat ini (mis. `../docs/TERMINAL_CONTRACT.md`). */
+  href?: string
+  /** Penanda bahasa lain untuk tautan lintas-bahasa (mis. `"ID"`). */
+  badge?: string
+}
+
+export interface SummarySection {
+  title: string
+  /** True untuk grup spesifikasi internal / FROZEN agar bisa dipisah secara visual dari panduan pengguna. */
+  isInternal?: boolean
+  items: SummaryEntry[]
+}
+
+const INTERNAL_SECTION_RE = /spesifikasi internal|internal specification|frozen/i
+
+export function parseSummary(
+  summaryMd: string,
+  ctx: { slug: string; repo: string; docsDir: string; lang: Lang },
+): SummarySection[] {
+  const sections: SummarySection[] = []
+  let current: SummarySection | null = null
+
+  for (const rawLine of summaryMd.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    const sec = /^##\s+(.*)$/.exec(line)
+    if (sec) {
+      const title = stripInlineMarkdown(sec[1]!)
+      current = { title, isInternal: INTERNAL_SECTION_RE.test(title), items: [] }
+      sections.push(current)
+      continue
+    }
+    const item = /^[-*+]\s+\[([^\]]+)\]\(([^)\s]+)\)/.exec(line)
+    if (!item) continue
+    const label = stripInlineMarkdown(item[1]!)
+    const target = item[2]!.trim()
+    if (!/\.md$/i.test(target)) continue
+
+    const baseName = target.split("/").pop()?.toLowerCase() ?? ""
+    if (META.has(baseName)) continue
+
+    if (!current) {
+      current = { title: CHROME[ctx.lang].docsOtherSection, isInternal: false, items: [] }
+      sections.push(current)
+    }
+
+    const joined = posix.normalize(posix.join(ctx.docsDir, target))
+    if (joined.startsWith(`${ctx.docsDir}/`)) {
+      const localName = joined.slice(ctx.docsDir.length + 1).replace(/\.md$/i, "")
+      current.items.push({ title: label, localName })
+    } else if (joined.startsWith("docs/")) {
+      const targetName = joined.slice("docs/".length).replace(/\.md$/i, "")
+      current.items.push({
+        title: label,
+        localName: null,
+        href: `/projects/${ctx.slug}/docs/${targetName}/`,
+        badge: "ID",
+      })
+    } else if (joined.startsWith("docs-en/")) {
+      const targetName = joined.slice("docs-en/".length).replace(/\.md$/i, "")
+      current.items.push({
+        title: label,
+        localName: null,
+        href: `/en/projects/${ctx.slug}/docs/${targetName}/`,
+        badge: "EN",
+      })
+    }
+  }
+
+  return sections.filter((s) => s.items.length > 0)
 }
 
 // ── Ambil docs dari repo proyek (git clone shallow) ────────────────────────
 export interface DocPage {
   /** Path relatif tanpa ekstensi ("architecture", "guides/setup"). */
   name: string
-  /** Judul (heading pertama) bila ada. */
+  /** Nama file sumber di repo (`docs/getting-started.md`) untuk tautan GitHub. */
+  sourcePath: string
+  /** Judul grup/kategori dari SUMMARY.md (untuk breadcrumb). */
+  sectionTitle: string
+  /** Judul ringkas untuk navigasi, `<title>`, dan `<h1>`. */
   title: string
+  /** Catatan subjudul bila heading H1 sumber dipotong (mis. changelog di H1). */
+  subtitle?: string
+  /** Daftar heading H2/H3 untuk TOC halaman. */
+  headings: DocHeading[]
+  /** Navigasi berurutan sesuai SUMMARY.md. */
+  prev?: { name: string; title: string }
+  next?: { name: string; title: string }
   html: string
 }
 
-/**
- * Apakah sumber docs ini ada di repo proyek? Dipakai build untuk memutuskan
- * apakah bahasa itu perlu ditautkan dari halaman proyek, tanpa melakukan klon
- * kedua. Cache klon dari `fetchProjectDocs` bisa dipakai ulang.
- */
+export interface DocOverview {
+  title: string
+  html: string
+  headings: DocHeading[]
+  sourcePath: string
+}
+
+export interface DocCollection {
+  pages: DocPage[]
+  sections: SummarySection[]
+  overview?: DocOverview
+}
+
+/** Pilih heading untuk TOC agar tidak meluap di dokumen sangat panjang (>16 heading → tampilkan H2 saja). */
+export function selectTocHeadings(headings: DocHeading[], maxItems = 16): DocHeading[] {
+  if (headings.length <= maxItems) return headings
+  const h2Only = headings.filter((h) => h.level === 2)
+  return h2Only.length >= 2 ? h2Only : headings.slice(0, maxItems)
+}
+
 export function hasDocsDir(opts: { repo: string; docsDir: string; cacheDir: string }): boolean {
   const cloneDir = join(opts.cacheDir, opts.repo.replace("/", "--"))
   return existsSync(join(cloneDir, opts.docsDir))
 }
 
-/** Kumpulkan semua file .md secara rekursif (lewati meta + direktori tersembunyi). */
 function collectDocFiles(dir: string, prefix: string, acc: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
@@ -294,7 +631,6 @@ function pull(cloneDir: string, repo: string): boolean {
   return res.exitCode === 0
 }
 
-/** Pastikan repo terklon & segar (pull maksimal sekali per proses/run). */
 function ensureRepo(repo: string, cacheDir: string): string {
   const cloneDir = join(cacheDir, repo.replace("/", "--"))
   if (!existsSync(join(cloneDir, ".git"))) {
@@ -326,38 +662,124 @@ export async function fetchProjectDocs(opts: {
   docsDir: string
   cacheDir: string
   lang?: Lang
-}): Promise<DocPage[]> {
+}): Promise<DocCollection> {
   const { repo, slug, docsDir, cacheDir } = opts
   const lang = opts.lang ?? (docsDir === "docs-en" ? "en" : "id")
   const cloneDir = ensureRepo(repo, cacheDir)
   const docsPath = join(cloneDir, docsDir)
 
   if (!existsSync(join(cloneDir, ".git"))) {
-    return []
+    return { pages: [], sections: [] }
   }
   if (!existsSync(docsPath)) {
     console.warn(`[docs] ${repo} tidak punya direktori ${docsDir}/; docs dilewati`)
-    return []
+    return { pages: [], sections: [] }
   }
 
-  // Meta/navigation bukan konten — jangan dirender sebagai halaman docs.
+  // Ambil pengantar README.md jika ada untuk halaman beranda GitBook docs
+  let overview: DocOverview | undefined
+  const readmePath = join(docsPath, "README.md")
+  if (existsSync(readmePath)) {
+    const rawReadme = readFileSync(readmePath, "utf8")
+    const titleLine = /^#\s+(.*)$/m.exec(rawReadme)
+    const title = titleLine ? summarizeTitle(titleLine[1]!).short : CHROME[lang].docsOverviewLabel
+    const body = titleLine ? rawReadme.replace(/^#\s+.*(?:\r?\n)?/m, "") : rawReadme
+    const rendered = renderMarkdown(body, { slug, repo, dir: "", docsDir, lang })
+    overview = {
+      title,
+      html: rendered.html,
+      headings: rendered.headings,
+      sourcePath: `${docsDir}/README.md`,
+    }
+  }
+
   const rels: string[] = []
   collectDocFiles(docsPath, "", rels)
   rels.sort((a, b) => a.localeCompare(b))
 
-  const pages: DocPage[] = []
+  const summaryPath = join(docsPath, "SUMMARY.md")
+  const rawSections = existsSync(summaryPath)
+    ? parseSummary(readFileSync(summaryPath, "utf8"), { slug, repo, docsDir, lang })
+    : []
+
+  const summaryTitleByName = new Map<string, string>()
+  const summarySectionByName = new Map<string, string>()
+  for (const sec of rawSections) {
+    for (const item of sec.items) {
+      if (item.localName) {
+        summaryTitleByName.set(item.localName, item.title)
+        summarySectionByName.set(item.localName, sec.title)
+      }
+    }
+  }
+
+  const pageMap = new Map<string, DocPage>()
   for (const rel of rels) {
     const name = rel.replace(/\.md$/i, "")
     const dir = name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : ""
     const raw = readFileSync(join(docsPath, rel), "utf8")
 
-    // Judul = heading `# ` pertama; heading itu dibuang dari body agar tidak ada
-    // dua <h1> di satu halaman.
     const titleLine = /^#\s+(.*)$/m.exec(raw)
-    const title = titleLine ? titleLine[1]!.replace(/[`*]/g, "").trim() : name
+    const rawH1 = titleLine ? stripInlineMarkdown(titleLine[1]!) : name
+    const summarized = summarizeTitle(rawH1)
+    const summaryLabel = summaryTitleByName.get(name)
+    const title = summaryLabel ?? summarized.short
+    const subtitle = rawH1.length > 96 ? summarized.subtitle ?? rawH1 : undefined
     const body = titleLine ? raw.replace(/^#\s+.*(?:\r?\n)?/m, "") : raw
 
-    pages.push({ name, title, html: mdToHtml(body, { slug, repo, dir, docsDir, lang }) })
+    const rendered = renderMarkdown(body, { slug, repo, dir, docsDir, lang })
+    pageMap.set(name, {
+      name,
+      sourcePath: `${docsDir}/${rel}`,
+      sectionTitle: summarySectionByName.get(name) ?? CHROME[lang].docsOtherSection,
+      title,
+      subtitle,
+      headings: rendered.headings,
+      html: rendered.html,
+    })
   }
-  return pages
+
+  const seen = new Set<string>()
+  const sections: SummarySection[] = []
+  const orderedPages: DocPage[] = []
+
+  for (const sec of rawSections) {
+    const items: SummaryEntry[] = []
+    for (const item of sec.items) {
+      if (item.localName) {
+        const page = pageMap.get(item.localName)
+        if (!page || seen.has(item.localName)) continue
+        seen.add(item.localName)
+        orderedPages.push(page)
+        items.push({ ...item, title: page.title })
+      } else if (item.href) {
+        items.push(item)
+      }
+    }
+    if (items.length > 0) sections.push({ ...sec, items })
+  }
+
+  const extras: SummaryEntry[] = []
+  for (const [name, page] of pageMap.entries()) {
+    if (seen.has(name)) continue
+    seen.add(name)
+    orderedPages.push(page)
+    extras.push({ title: page.title, localName: name })
+  }
+  if (extras.length > 0) {
+    sections.push({
+      title: sections.length > 0 ? CHROME[lang].docsOtherSection : CHROME[lang].docsIndexTitle,
+      isInternal: false,
+      items: extras,
+    })
+  }
+
+  for (let i = 0; i < orderedPages.length; i++) {
+    const prev = orderedPages[i - 1]
+    const next = orderedPages[i + 1]
+    if (prev) orderedPages[i]!.prev = { name: prev.name, title: prev.title }
+    if (next) orderedPages[i]!.next = { name: next.name, title: next.title }
+  }
+
+  return { pages: orderedPages, sections, overview }
 }

@@ -1,13 +1,11 @@
-// Manifest discovery ARD (Agentic Resource Discovery).
+// Manifest discovery ARD (Agentic Resource Discovery) + generator agent-card lokal.
 // Menghasilkan dua dokumen yang setara (spesifikasi ARD §5.1):
 //   - .well-known/ard.json        → path kanonik ARD (RFC 8615 well-known).
 //   - .well-known/ai-catalog.json → path pendahulu (predecessor), untuk konsumen lama.
-// Keduanya divalidasi terhadap schema resmi:
-//   https://github.com/ards-project/ard-spec/blob/main/spec/schemas/
-// Sumber entri = projects.ts (single source of truth). Proyek `planned` tidak
-// diikutsertakan karena belum bisa dipakai agent/registry.
+// Serta dokumen `projects/<slug>/agent-card.json` agar entri bertipe
+// `application/agent-card+json` mengarah ke respons JSON valid, bukan HTML.
 
-import { PROJECTS } from "./projects.ts"
+import { PROJECTS, type Project } from "./projects.ts"
 
 export const SITE_BASE = "https://minilabs.id"
 /** Path kanonik manifest ARD (spesifikasi §5.1). */
@@ -16,6 +14,8 @@ export const ARD_PATH = "/.well-known/ard.json"
 export const AI_CATALOG_PATH = "/.well-known/ai-catalog.json"
 /** Konteks dasar ARD (§4.1). */
 export const ARD_CONTEXT = "https://agenticresourcediscovery.org/context/v1"
+
+export const agentCardRelPath = (slug: string): string => `projects/${slug}/agent-card.json`
 
 export interface CatalogEntry {
   "@context"?: string
@@ -53,11 +53,11 @@ export function catalogEntries(): CatalogEntry[] {
       type: "application/ai-catalog+json",
       url: `${SITE_BASE}${ARD_PATH}`,
       description:
-        "Federated entry source for MiniLabs, an independent laboratory for experiments in making things.",
+        "Federated catalog for MiniLabs, an independent lab building open-source developer tools and experiments.",
       tags: ["minilabs", "laboratory", "experiments", "catalog"],
       representativeQueries: [
-        "what does MiniLabs build and experiment with",
-        "find a small, auditable coding agent for the terminal",
+        "what software projects MiniLabs builds and documents",
+        "find an open-source Bun coding agent for the terminal and Desktop",
       ],
     },
   ]
@@ -90,10 +90,43 @@ function stableStringify(value: unknown): string {
 }
 
 /**
+ * Dokumen `agent-card.json` lokal untuk proyek aktif dengan `discovery.type === "application/agent-card+json"`.
+ */
+export function buildAgentCard(project: Project): string | null {
+  const d = project.discovery
+  if (!d || project.status === "planned" || d.type !== "application/agent-card+json") return null
+
+  const downloads = (project.content.en.install ?? [])
+    .filter((s) => Boolean(s.href && s.hrefLabel))
+    .map((s) => ({ label: s.hrefLabel!, url: s.href! }))
+
+  const card = {
+    "@context": ARD_CONTEXT,
+    schemaVersion: "1.0",
+    identifier: `urn:air:minilabs.id:${d.namespace}:${project.slug}`,
+    name: project.name,
+    description: project.content.en.overview,
+    summary: project.content.en.tagline,
+    status: project.status,
+    url: `${SITE_BASE}/en/projects/${project.slug}/`,
+    documentationUrl: `${SITE_BASE}/en/projects/${project.slug}/docs/`,
+    ...(project.repo ? { repositoryUrl: `https://github.com/${project.repo}` } : {}),
+    provider: {
+      name: "MiniLabs",
+      url: `${SITE_BASE}/`,
+    },
+    capabilities: d.capabilities,
+    tags: d.tags,
+    representativeQueries: d.representativeQueries,
+    ...(d.metadata ? { metadata: d.metadata } : {}),
+    ...(downloads.length ? { downloads } : {}),
+  }
+
+  return stableStringify(card) + "\n"
+}
+
+/**
  * `.well-known/ard.json` — manifest ARD (§5.1).
- * `ArdManifest` hanya mewajibkan `entries`; anggota lain bersifat transport-defined
- * dan diabaikan ARD. Kita tetap sertakan `host`/`specVersion` agar dokumen ini
- * setara dengan path pendahulu (`ai-catalog.json`).
  */
 export function buildArdManifest(): string {
   const doc = {
@@ -107,8 +140,6 @@ export function buildArdManifest(): string {
 
 /**
  * `.well-known/ai-catalog.json` — manifest pendahulu (AICatalogManifest).
- * Wajib: `specVersion: "1.0"` + `entries`; tiap entri wajib punya
- * `identifier`/`displayName`/`type` dan tepat satu dari `url`/`data`.
  */
 export function buildAiCatalogManifest(): string {
   const doc = {
