@@ -25,7 +25,6 @@ export interface ProjectFacts {
   surface?: string
   runtime?: string
   license?: string
-  quickInstall?: string
 }
 
 export interface ProjectL10n {
@@ -35,7 +34,7 @@ export interface ProjectL10n {
   installIntro?: string
   install?: InstallStep[]
   installNote?: string
-  plannedNote?: string
+  installNoteDesktop?: string
 }
 
 export interface ProjectDiscovery {
@@ -68,7 +67,6 @@ export const PROJECTS: Project[] = [
       surface: "CLI, TUI, Desktop (Win/Linux)",
       runtime: "Bun >= 1.1.13",
       license: "MIT",
-      quickInstall: "bun add -g minicode-ai",
     },
     discovery: {
       namespace: "agent",
@@ -86,9 +84,9 @@ export const PROJECTS: Project[] = [
       ],
       tags: ["coding-agent", "cli", "terminal", "desktop", "open-source", "bun", "mcp", "lsp"],
       representativeQueries: [
-        "find an open-source terminal and Desktop coding agent built on Bun",
-        "install a coding agent with path jail, layered permissions, and shadow-git checkpoints",
-        "run a headless coding agent in CI with a machine-readable JSONL event stream",
+        "find an open source terminal and Desktop coding agent built on Bun",
+        "install a coding agent with path jail, layered permissions, and shadow git checkpoints",
+        "run a headless coding agent in CI with a machine readable JSONL event stream",
         "download the MiniCode Desktop installer for Windows x64 or Linux x64",
       ],
       metadata: {
@@ -103,16 +101,14 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent open-source untuk terminal (CLI/TUI) dan Desktop (Windows, Linux), dibangun di atas kernel MiniCore tanpa dependensi runtime dengan kontrol izin berlapis.",
+          "Coding agent sumber terbuka untuk terminal dan Desktop, di atas kernel MiniCore dengan izin berlapis.",
         overview:
-          "MiniCode berjalan di terminal memakai Bun (>= 1.1.13) atau sebagai aplikasi Desktop di Windows dan Linux dengan daemon lokal. Sesi interaktif memakai TUI layar penuh dengan kolom chat di tengah, sedangkan mode one-shot dan CI menulis ke scrollback atau stream JSONL. MiniCode membatasi akses file ke workspace (path jail), menahan aksi sensitif lewat WorkMode (DISCUSS/BUILD) dan aturan izin, serta tidak mengirim telemetri.",
+          "Sesi interaktif memakai TUI layar penuh dengan daemon lokal, sementara eksekusi langsung dan CI menulis ke scrollback atau stream JSONL dengan akses berkas tetap terbatas di dalam workspace.",
         highlights: [
-          "Berjalan di terminal (TUI layar penuh atau stream JSONL) dan sebagai aplikasi Desktop untuk Windows x64 dan Linux x64",
-          "Dibangun di atas kernel MiniCore tanpa dependensi runtime pihak ketiga, hanya membutuhkan Bun >= 1.1.13",
-          "Membatasi perubahan file ke workspace lewat path jail, WorkMode (DISCUSS/BUILD), dan konfirmasi untuk aksi sensitif",
-          "Memakai sandbox OS otomatis bubblewrap di Linux dan seatbelt di macOS, allow-list bash di Windows, atau container Docker (--sandbox docker)",
-          "Terhubung ke server MCP dan LSP, menjalankan sub-agent paralel, dan menyimpan checkpoint shadow-git untuk undo",
-          "Tidak mengirim telemetri ke pihak luar; jejak run lokal di disk dapat dimatikan dengan MINICODE_TELEMETRY=0",
+          "Membatasi edit berkas di workspace lewat path jail, WorkMode (DISCUSS/BUILD), dan konfirmasi izin berlapis",
+          "Mengisolasi eksekusi dengan bubblewrap di Linux, seatbelt di macOS, daftar izin di Windows, atau Docker (--sandbox docker)",
+          "Terhubung ke server MCP dan LSP, menjalankan subagen paralel, serta menyimpan checkpoint shadow git untuk undo",
+          "Dibangun di atas kernel MiniCore tanpa dependensi pihak ketiga dan bebas telemetri bawaan",
         ],
         installIntro:
           "Pilih platform Anda untuk memasang MiniCode CLI lewat Bun atau mengunduh paket Desktop.",
@@ -139,13 +135,13 @@ export const PROJECTS: Project[] = [
           },
           {
             platform: "desktop",
-            label: "Windows x64 (disarankan, installer satu file)",
+            label: "Windows x64 (installer langsung)",
             href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Headless-Setup.exe",
             hrefLabel: "Unduh Windows (.exe)",
           },
           {
             platform: "desktop",
-            label: "Windows x64 (alternatif GUI / offline)",
+            label: "Windows x64 (paket offline .zip)",
             href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
             hrefLabel: "Unduh Windows (.zip)",
           },
@@ -156,21 +152,19 @@ export const PROJECTS: Project[] = [
             hrefLabel: "Unduh Linux (.tar.gz)",
           },
         ],
-        installNote:
-          "CLI membutuhkan Bun 1.1.13 atau lebih baru dan berjalan di macOS, Linux, serta Windows. Paket Desktop diterbitkan untuk Windows x64 dan Linux x64. Di Windows, installer .exe memerlukan koneksi internet, memasang untuk pengguna saat ini tanpa jendela installer atau akses admin, dan tidak membuka aplikasi otomatis; untuk paket .zip, ekstrak semua isi arsip dulu lalu jalankan MiniCode-Setup.exe dari folder hasil ekstrak. Di Linux, ekstrak .tar.gz lalu jalankan ./installer.",
+        installNoteDesktop:
+          "Installer .exe mengunduh paket per pengguna secara senyap. Untuk arsip .zip, ekstrak semua berkas lalu jalankan MiniCode-Setup.exe; di Linux, ekstrak .tar.gz lalu jalankan ./installer.",
       },
       en: {
         tagline:
-          "Open-source coding agent for the terminal (CLI/TUI) and Desktop (Windows, Linux), built on the zero-dependency MiniCore kernel with layered permissions.",
+          "Open source coding agent for terminal and Desktop, built on MiniCore with layered permissions.",
         overview:
-          "MiniCode runs in the terminal on Bun (>= 1.1.13) or as a Desktop app on Windows and Linux backed by a local daemon. Interactive sessions use a fullscreen TUI with a centered chat column, while one-shot and CI runs write to shell scrollback or a machine-readable JSONL stream. MiniCode jails file access to your workspace, gates sensitive actions behind WorkMode (DISCUSS/BUILD) and permission rules, and sends no telemetry.",
+          "Interactive sessions open a fullscreen TUI backed by a local daemon, while headless and CI runs write to scrollback or JSONL with file access confined to the workspace.",
         highlights: [
-          "Runs in the terminal (fullscreen TUI or JSONL stream) and as a Desktop app for Windows x64 and Linux x64",
-          "Built on the vendored MiniCore kernel with zero third-party runtime dependencies, requiring only Bun >= 1.1.13",
-          "Jails file edits to the workspace and gates sensitive actions behind WorkMode (DISCUSS/BUILD) and permission policies",
-          "Uses automatic OS sandboxing with bubblewrap on Linux and seatbelt on macOS, a bash allow-list on Windows, or optional Docker containers (--sandbox docker)",
-          "Connects to MCP and LSP servers, runs parallel sub-agents, and stores durable shadow-git checkpoints for undo",
-          "Sends no telemetry; local run traces stay on disk and can be disabled with MINICODE_TELEMETRY=0",
+          "Jails file edits to the workspace via path boundaries, WorkMode (DISCUSS/BUILD), and permission prompts",
+          "Isolates shell commands using Linux bubblewrap, macOS seatbelt, Windows allowlist, or Docker (--sandbox docker)",
+          "Connects to MCP and LSP servers, runs parallel subagents, and saves durable shadow git undo checkpoints",
+          "Built on the dependency free MiniCore kernel without external packages or default telemetry",
         ],
         installIntro:
           "Pick your platform to install the MiniCode CLI through Bun or download a Desktop package.",
@@ -197,13 +191,13 @@ export const PROJECTS: Project[] = [
           },
           {
             platform: "desktop",
-            label: "Windows x64 (recommended, single-file installer)",
+            label: "Windows x64 (recommended installer)",
             href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Headless-Setup.exe",
             hrefLabel: "Download Windows (.exe)",
           },
           {
             platform: "desktop",
-            label: "Windows x64 (GUI / offline fallback)",
+            label: "Windows x64 (offline .zip archive)",
             href: "https://github.com/minilabs-id/minicode/releases/latest/download/win-x64-MiniCode-Setup.zip",
             hrefLabel: "Download Windows (.zip)",
           },
@@ -214,8 +208,8 @@ export const PROJECTS: Project[] = [
             hrefLabel: "Download Linux (.tar.gz)",
           },
         ],
-        installNote:
-          "The CLI requires Bun 1.1.13 or newer and runs on macOS, Linux, and Windows. Desktop installers are published for Windows x64 and Linux x64. On Windows, the single-file .exe requires internet access, installs for the current user without an installer window or admin rights, and does not launch the app automatically; for the .zip archive, extract every file first and run MiniCode-Setup.exe from that folder. On Linux, extract the .tar.gz archive and run ./installer.",
+        installNoteDesktop:
+          "The .exe installer fetches packages silently per user. For .zip archives, extract all files and run MiniCode-Setup.exe; on Linux, extract .tar.gz and run ./installer.",
       },
     },
   },
@@ -225,18 +219,14 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Rencana alat pengujian keamanan yang hanya berjalan pada target dan scope berizin.",
+        tagline: "Alat uji keamanan yang hanya berjalan pada target berizin.",
         overview:
-          "MiniBug dirancang sebagai alat bantu riset keamanan untuk pekerjaan bug bounty, dengan rincian fitur dan batas uji yang masih disusun.",
-        plannedNote:
-          "MiniBug belum tersedia untuk dipasang. Rencana awalnya adalah membatasi setiap pengujian hanya pada target dan scope yang ditetapkan pengguna.",
+          "Fokus utama proyek ini adalah memetakan alur pengujian keamanan berizin agar verifikasi kerentanan tetap terkendali sesuai kontrak ruang lingkup serta jejak auditnya.",
       },
       en: {
-        tagline: "Planned security-testing tool restricted to targets within an authorized scope.",
+        tagline: "Security testing tool scoped strictly to approved targets.",
         overview:
-          "We plan to build MiniBug as a security-research tool for bug bounty work. We have not finalized its features or testing limits.",
-        plannedNote:
-          "MiniBug is not available to install yet. The initial plan is to restrict all checks to targets and scopes defined by the user.",
+          "Current scoping focuses on how authorized security checks verify scope boundaries, capture reproducible evidence, and leave a clear audit trail.",
       },
     },
   },
@@ -246,18 +236,14 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Rencana asisten untuk riset dan otomasi tugas berulang.",
+        tagline: "Asisten riset dan otomasi tugas berulang secara lokal.",
         overview:
-          "MiniBot disiapkan sebagai asisten untuk riset dan otomasi tugas berulang, sementara fitur serta jadwal rilisnya belum ditetapkan.",
-        plannedNote:
-          "MiniBot masih dalam tahap perencanaan dan belum tersedia untuk dipasang.",
+          "Riset awal memetakan alur penjadwalan tugas berulang dan penyimpanan konteks lokal tanpa bergantung pada layanan awan eksternal.",
       },
       en: {
-        tagline: "Planned assistant for research and repetitive task automation.",
+        tagline: "Assistant for research and repetitive task automation.",
         overview:
-          "We plan to build MiniBot as an assistant for research and repetitive task automation. We have not set its features or release schedule.",
-        plannedNote:
-          "MiniBot is still in planning and is not available to install yet.",
+          "Early scoping maps how recurring task schedules, research notes, and local state stay private on your machine without external cloud sync.",
       },
     },
   },
@@ -267,18 +253,14 @@ export const PROJECTS: Project[] = [
     status: "planned",
     content: {
       id: {
-        tagline: "Rencana CMS statis untuk menulis dan menerbitkan konten.",
+        tagline: "CMS statis ringan untuk menulis dan menerbitkan karya.",
         overview:
-          "MiniWord disiapkan sebagai CMS statis untuk menulis dan menerbitkan tulisan, dengan pilihan platform, alur kerja, dan model biaya yang masih terbuka.",
-        plannedNote:
-          "MiniWord masih dalam tahap perencanaan dan belum tersedia. Kami belum memutuskan platform, alur penerbitan, maupun model biayanya.",
+          "Perancangan awal menilai format konten datar, antarmuka penyuntingan ringan, dan proses publikasi statis yang cepat untuk situs kecil hingga menengah.",
       },
       en: {
-        tagline: "Planned static CMS for writing and publishing content.",
+        tagline: "Lightweight static CMS for writing and publishing.",
         overview:
-          "We plan to build MiniWord as a static CMS for writing and publishing content. We have not decided on its platform, workflow, or pricing model.",
-        plannedNote:
-          "MiniWord is still in planning and is not available yet. We have not decided on its platform, publishing workflow, or pricing model.",
+          "Initial design evaluates flat content formats, a distraction free editor, and static publishing pipelines suited for small and mid sized sites.",
       },
     },
   },

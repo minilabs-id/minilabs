@@ -103,10 +103,11 @@ kustom. Satu-satunya cara memperpanjang = **Cache Rules** di Cloudflare.
    - **If incoming requests match**: pilih **Custom filter expression**, lalu
      tempel (ganti *Edit expression*):
      ```
-     (starts_with(http.request.uri.path, "/fonts/")) or (http.request.uri.path eq "/styles.css") or (http.request.uri.path eq "/app.js") or (http.request.uri.path eq "/logo.svg") or (http.request.uri.path eq "/favicon.ico") or (http.request.uri.path eq "/favicon-48x48.png") or (http.request.uri.path eq "/favicon-192x192.png") or (http.request.uri.path eq "/apple-touch-icon.png") or (http.request.uri.path matches "^/og\\.(png|jpe?g|webp)$")
+     (starts_with(http.request.uri.path, "/fonts/")) or (http.request.uri.path eq "/styles.css") or (http.request.uri.path eq "/home.css") or (http.request.uri.path eq "/project.css") or (http.request.uri.path eq "/docs.css") or (http.request.uri.path eq "/app.js") or (http.request.uri.path eq "/hero.js") or (http.request.uri.path eq "/logo.svg") or (http.request.uri.path eq "/favicon.ico") or (http.request.uri.path eq "/favicon-48x48.png") or (http.request.uri.path eq "/favicon-192x192.png") or (http.request.uri.path eq "/apple-touch-icon.png") or (http.request.uri.path matches "^/og\\.(png|jpe?g|webp)$")
      ```
      *(Builder: URI Path `starts with` `/fonts/` **OR** equals `/styles.css`,
-     `/app.js`, `/logo.svg`, `/favicon.ico`, `/favicon-48x48.png`,
+     `/home.css`, `/project.css`, `/docs.css`, `/app.js`, `/hero.js`,
+     `/logo.svg`, `/favicon.ico`, `/favicon-48x48.png`,
      `/favicon-192x192.png`, `/apple-touch-icon.png`, **OR** matches
      `^/og\.(png|jpe?g|webp)$`.)*
    - **Then**:

@@ -1,46 +1,7 @@
 (function () {
   "use strict";
 
-  // 0. Tandai elemen hero affectUI & rakit awal blok logo dengan rAF agar transisi berjalan halus
-  var heroMotion = [].slice.call(document.querySelectorAll("[data-hero-reveal]"));
-  if (heroMotion.length) {
-    var heroEl = document.querySelector(".hero[data-hero-reveal]");
-    if (heroEl) void heroEl.offsetWidth;
-    requestAnimationFrame(function () {
-      heroMotion.forEach(function (el) {
-        el.setAttribute("data-shown", "");
-      });
-    });
-  }
-
-  // 1. Reveal halus hanya untuk elemen below-the-fold
-  var elements = [].slice.call(document.querySelectorAll("[data-reveal]"));
-  if (elements.length) {
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var show = function (el) {
-      el.classList.add("is-visible");
-    };
-    if (reduced || !("IntersectionObserver" in window)) {
-      elements.forEach(show);
-    } else {
-      var observer = new IntersectionObserver(
-        function (entries, obs) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              show(entry.target);
-              obs.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.08, rootMargin: "0px 0px -4% 0px" }
-      );
-      elements.forEach(function (el) {
-        observer.observe(el);
-      });
-    }
-  }
-
-  // 2. Salin kode / perintah dengan umpan balik visual ikon + aria-live
+  // 1. Salin kode / perintah dengan umpan balik visual ikon + aria-live
   var liveRegion = document.getElementById("copy-status");
   function fallbackCopy(text) {
     var ta = document.createElement("textarea");
@@ -92,7 +53,7 @@
     }
   });
 
-  // 3. Tab platform instalasi (klik + navigasi keyboard panah kiri/kanan/Home/End)
+  // 2. Tab platform instalasi (klik + navigasi keyboard panah kiri/kanan/Home/End)
   var tabContainers = [].slice.call(document.querySelectorAll("[data-tabs]"));
   tabContainers.forEach(function (container) {
     var tabs = [].slice.call(container.querySelectorAll('[role="tab"]'));
@@ -127,6 +88,29 @@
           activate(tabs[nextIndex], true);
         }
       });
+    });
+  });
+
+  // 3. Kloning malas panel menu & TOC ponsel dari sidebar/TOC desktop (anti-duplikasi DOM)
+  var mobilePanels = [].slice.call(document.querySelectorAll(".docs-mobile-panel"));
+  mobilePanels.forEach(function (panel) {
+    panel.addEventListener("toggle", function () {
+      if (!panel.open) return;
+      var navTarget = panel.querySelector("[data-clone-nav]");
+      if (navTarget && !navTarget.firstElementChild) {
+        var sourceNav = document.querySelector(".gb-sidebar nav");
+        if (sourceNav) navTarget.appendChild(sourceNav.cloneNode(true));
+      }
+      var tocTarget = panel.querySelector("[data-clone-toc]");
+      if (tocTarget && !tocTarget.firstElementChild) {
+        var sourceToc = document.querySelector(".gb-toc .gb-toc__list");
+        if (sourceToc) tocTarget.appendChild(sourceToc.cloneNode(true));
+      }
+    });
+
+    panel.addEventListener("click", function (event) {
+      var anchor = event.target && event.target.closest ? event.target.closest("a[href^='#']") : null;
+      if (anchor) panel.open = false;
     });
   });
 
@@ -186,124 +170,5 @@
     [].slice.call(notFound.querySelectorAll("[data-en-href]")).forEach(function (el) {
       el.setAttribute("href", el.getAttribute("data-en-href") || "/en/");
     });
-  }
-
-  // 6. Bongkar-pasang logo 14x9 langsung di background Hero (reaktif ke kursor & scroll)
-  var openHero = document.querySelector(".hero[data-hero-reveal]");
-  var logoBg = document.querySelector("[data-hero-logo-bg]");
-  var logoSvg = logoBg ? logoBg.querySelector(".hero-logo-svg") : null;
-  var hlNodes = logoSvg ? [].slice.call(logoSvg.querySelectorAll("[data-hl-cell]")) : [];
-  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (openHero && logoBg && logoSvg && hlNodes.length && !reducedMotion) {
-    var cells = hlNodes.map(function (node) {
-      return {
-        el: node,
-        cx: parseFloat(node.getAttribute("data-cx") || "0"),
-        cy: parseFloat(node.getAttribute("data-cy") || "0"),
-        dx: parseFloat(node.getAttribute("data-dx") || "0"),
-        dy: parseFloat(node.getAttribute("data-dy") || "0"),
-        hx: 0,
-        hy: 0,
-        lastX: 0,
-        lastY: 0,
-      };
-    });
-
-    var pointer = { active: false, x: 0, y: 0 };
-    var scrollProgress = 0;
-    var rafId = 0;
-
-    function clamp(v, lo, hi) {
-      return v < lo ? lo : v > hi ? hi : v;
-    }
-
-    function updateScrollProgress() {
-      var rect = openHero.getBoundingClientRect();
-      var span = Math.max(220, rect.height * 0.78);
-      scrollProgress = clamp(-rect.top / span, 0, 1);
-    }
-
-    function schedule() {
-      if (!rafId) rafId = requestAnimationFrame(tick);
-    }
-
-    function tick() {
-      rafId = 0;
-      var moving = false;
-
-      for (var i = 0; i < cells.length; i++) {
-        var c = cells[i];
-        var tx = scrollProgress * c.dx * 1.15;
-        var ty = scrollProgress * c.dy * 1.15;
-
-        if (pointer.active) {
-          var vx = c.cx - pointer.x;
-          var vy = c.cy - pointer.y;
-          var dist = Math.hypot(vx, vy);
-          if (dist > 0.5 && dist < 185) {
-            var force = Math.pow(1 - dist / 185, 1.35) * 40;
-            tx += (vx / dist) * force;
-            ty += (vy / dist) * force;
-          }
-        }
-
-        c.hx += (tx - c.hx) * 0.22;
-        c.hy += (ty - c.hy) * 0.22;
-
-        if (Math.abs(tx - c.hx) > 0.04 || Math.abs(ty - c.hy) > 0.04) {
-          moving = true;
-        } else {
-          c.hx = tx;
-          c.hy = ty;
-        }
-
-        if (Math.abs(c.hx - c.lastX) > 0.01 || Math.abs(c.hy - c.lastY) > 0.01) {
-          c.el.style.setProperty("--hx", c.hx.toFixed(2));
-          c.el.style.setProperty("--hy", c.hy.toFixed(2));
-          c.lastX = c.hx;
-          c.lastY = c.hy;
-        }
-      }
-
-      if (moving) schedule();
-    }
-
-    openHero.addEventListener("pointermove", function (event) {
-      if (event.pointerType === "touch") return;
-      var svgRect = logoSvg.getBoundingClientRect();
-      if (!svgRect.width || !svgRect.height) return;
-      pointer.x = ((event.clientX - svgRect.left) / svgRect.width) * 720 - 80;
-      pointer.y = ((event.clientY - svgRect.top) / svgRect.height) * 520 - 80;
-      pointer.active = true;
-      schedule();
-    });
-
-    openHero.addEventListener("pointerleave", function () {
-      if (!pointer.active) return;
-      pointer.active = false;
-      schedule();
-    });
-
-    window.addEventListener(
-      "scroll",
-      function () {
-        updateScrollProgress();
-        schedule();
-      },
-      { passive: true }
-    );
-
-    window.addEventListener(
-      "resize",
-      function () {
-        updateScrollProgress();
-        schedule();
-      },
-      { passive: true }
-    );
-
-    updateScrollProgress();
-    if (scrollProgress > 0) schedule();
   }
 })();

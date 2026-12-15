@@ -32,22 +32,14 @@ export interface SiteCopy {
   heroKicker: string
   heroSub: string
   heroCtaPrimary: string
-  heroCtaSecondary: string
   projectsLabel: string
   projectsTitle: string
-  activeProjectsLabel: string
   plannedProjectsLabel: string
-  plannedProjectsNote: string
   viewProjectCta: string
   aboutLabel: string
   aboutTitle: string
-  aboutP1: string
-  aboutP2: string
+  aboutIntro: string
   aboutPrinciples: PrincipleItem[]
-  aboutMetaTotal: string
-  aboutMetaLive: string
-  aboutMetaBeta: string
-  aboutMetaPlanned: string
   aboutCta: string
   // Detail proyek
   projectEyebrow: string
@@ -59,36 +51,24 @@ export interface SiteCopy {
   factDocs: string
   factRepo: string
   factDocsCount: string
-  factAvailability: string
-  factNotReleased: string
   installTitle: string
-  installCta: string
   installIntroDefault: string
   tabUnix: string
   tabWindows: string
   tabDesktop: string
   capabilitiesTitle: string
-  roadmapTitle: string
-  statusTitle: string
   statusLive: string
   statusBeta: string
   statusPlanned: string
-  sourceTitle: string
-  sourceIntro: string
   starterDocsTitle: string
-  githubCta: string
   docsCta: string
-  backToLabs: string
   backToProjects: string
   tryActiveCta: string
   // GitBook Docs
   docsIndexTitle: string
   docsOverviewLabel: string
-  docsBack: string
   docsNavLabel: string
   docsMenuToggle: string
-  docsDirectoryTitle: string
-  docsInternalGroupNote: string
   docsAmendmentsSummary: string
   docsViewOnGithub: string
   headingAnchorAria: string
@@ -98,7 +78,6 @@ export interface SiteCopy {
   docsOtherSection: string
   breadcrumbHome: string
   breadcrumbLabel: string
-  quickInstallLabel: string
   // Copy
   copyBtn: string
   copiedBtn: string
@@ -122,9 +101,7 @@ export interface SiteCopy {
   anchorAbout: string
   anchorInstall: string
   anchorCapabilities: string
-  anchorRoadmap: string
-  anchorStatus: string
-  anchorSource: string
+  anchorDocs: string
 }
 
 export const CHROME: Record<Lang, SiteCopy> = {
@@ -138,32 +115,22 @@ export const CHROME: Record<Lang, SiteCopy> = {
     skipLink: "Lewati ke konten",
     heroKicker: "Lab perangkat lunak independen",
     heroSub:
-      "Kami membangun perangkat lunak dari gagasan yang ingin diuji, lalu mencatat hasil pemakaiannya secara terbuka, termasuk bagian yang gagal.",
-    heroCtaPrimary: "Lihat semua proyek",
-    heroCtaSecondary: "Cara kami bekerja",
+      "Menguji gagasan menjadi perangkat lunak nyata, lalu mencatat hasilnya secara terbuka.",
+    heroCtaPrimary: "Lihat proyek",
     projectsLabel: "Proyek",
-    projectsTitle: "Proyek yang kami kerjakan",
-    activeProjectsLabel: "Tersedia sekarang",
+    projectsTitle: "Katalog & eksperimen",
     plannedProjectsLabel: "Dalam perencanaan",
-    plannedProjectsNote:
-      "Untuk tiga rencana berikut, kami masih merumuskan masalah yang ingin diselesaikan dan batas pengerjaannya.",
     viewProjectCta: "Detail & instalasi",
     aboutLabel: "Tentang",
     aboutTitle: "Cara kami bekerja",
-    aboutP1:
-      "MiniLabs bekerja seperti bengkel kecil perangkat lunak. Tiap proyek dimulai dari satu pertanyaan praktis yang ingin dijawab dengan kode yang bisa langsung dijalankan.",
-    aboutP2:
-      "Bidang kerjanya bisa beragam, dari alat bantu pemrograman sampai penerbitan statis. Semua catatan perubahan dan hasil uji kami buka agar langkah selanjutnya berpijak pada apa yang benar-benar terjadi.",
+    aboutIntro:
+      "MiniLabs berjalan seperti bengkel perangkat lunak kecil. Tiap proyek dimulai dari satu masalah kerja yang jelas sebelum dikembangkan lebih jauh.",
     aboutPrinciples: [
-      { title: "Satu persoalan dulu", body: "Setiap proyek dibatasi pada satu gagasan utama agar pengujiannya tidak melebar." },
-      { title: "Catatan jujur", body: "Hasil uji ditulis apa adanya, termasuk saat suatu pendekatan menemui jalan buntu." },
-      { title: "Riwayat terbuka", body: "Perubahan kode, temuan lapangan, dan batas sistem ikut didokumentasikan sejak awal." },
-      { title: "Bangun secukupnya", body: "Fitur hanya ditambahkan bila memang diperlukan untuk membuktikan gagasan inti." },
+      { title: "Satu persoalan dulu", body: "Fokus pada satu hipotesis atau masalah kerja nyata sebelum memperluas fitur." },
+      { title: "Teruji di lapangan", body: "Setiap pendekatan diuji pada kasus pakai langsung, termasuk mencatat pendekatan yang gagal." },
+      { title: "Terbuka sejak awal", body: "Kode sumber, arsitektur, dan batas sistem tersedia untuk ditinjau publik." },
+      { title: "Bangun secukupnya", body: "Menambah kapabilitas hanya bila dibutuhkan untuk membuktikan gagasan inti." },
     ],
-    aboutMetaTotal: "{total} proyek & eksperimen",
-    aboutMetaLive: "{count} tersedia",
-    aboutMetaBeta: "{count} beta",
-    aboutMetaPlanned: "{count} dalam perencanaan",
     aboutCta: "GitHub MiniLabs",
     projectEyebrow: "Proyek",
     quickFactsTitle: "Ringkasan teknis",
@@ -174,35 +141,23 @@ export const CHROME: Record<Lang, SiteCopy> = {
     factDocs: "Dokumentasi",
     factRepo: "Repositori",
     factDocsCount: "{count} panduan",
-    factAvailability: "Ketersediaan",
-    factNotReleased: "Belum dirilis",
     installTitle: "Instalasi",
-    installCta: "Pasang sekarang",
     installIntroDefault: "Ikuti langkah berikut untuk memasang {name}.",
     tabUnix: "macOS / Linux",
     tabWindows: "Windows",
     tabDesktop: "Desktop App",
     capabilitiesTitle: "Kemampuan utama",
-    roadmapTitle: "Rencana",
-    statusTitle: "Status & rencana awal",
     statusLive: "Tersedia",
     statusBeta: "Beta",
     statusPlanned: "Dalam rencana",
-    sourceTitle: "Dokumentasi & kode sumber",
-    sourceIntro: "Baca panduan lengkap atau periksa kode sumber {name} langsung di GitHub.",
     starterDocsTitle: "Mulai membaca",
-    githubCta: "Buka GitHub",
     docsCta: "Buka dokumentasi",
-    backToLabs: "MiniLabs",
     backToProjects: "Semua proyek",
-    tryActiveCta: "Buka {name} (Tersedia)",
+    tryActiveCta: "Buka {name}",
     docsIndexTitle: "Dokumentasi",
     docsOverviewLabel: "Pengantar",
-    docsBack: "Semua dokumentasi",
     docsNavLabel: "Navigasi dokumentasi",
     docsMenuToggle: "Menu dokumentasi",
-    docsDirectoryTitle: "Daftar isi dokumentasi",
-    docsInternalGroupNote: "Spesifikasi internal dan kontrak kernel yang dibekukan untuk referensi kontributor.",
     docsAmendmentsSummary: "Catatan versi & ringkasan amandemen",
     docsViewOnGithub: "Lihat sumber halaman ini di GitHub",
     headingAnchorAria: "Tautan ke bagian",
@@ -212,30 +167,27 @@ export const CHROME: Record<Lang, SiteCopy> = {
     docsOtherSection: "Lainnya",
     breadcrumbHome: "MiniLabs",
     breadcrumbLabel: "Jejak navigasi",
-    quickInstallLabel: "Pasang cepat",
     copyBtn: "Salin",
     copiedBtn: "Tersalin",
     copyCommandAria: "Salin perintah",
     copyCodeAria: "Salin kode",
     homeTitle: "MiniLabs | Proyek dan eksperimen perangkat lunak",
     homeDesc:
-      "Kami membangun proyek dan eksperimen perangkat lunak di MiniLabs, mulai dari coding agent hingga CMS, lalu mencatat hasilnya secara terbuka.",
+      "MiniLabs membangun perangkat lunak terbuka dari coding agent hingga CMS, lalu mencatat hasilnya secara jujur.",
     ogImageAlt: "MiniLabs: Exploring ideas. Engineering possibilities.",
     footerProjects: "Proyek",
     footerDocs: "Dokumentasi",
     footerGithub: "GitHub",
     notFoundTitle: "404: Halaman tidak ditemukan",
     notFoundHeading: "Halaman tidak ditemukan",
-    notFoundBody: "Halaman di alamat ini tidak ada atau sudah dipindah. Kembali ke beranda atau buka salah satu tujuan di bawah.",
+    notFoundBody: "Alamat ini tidak ditemukan atau sudah dipindah. Kembali ke beranda atau pilih tujuan di bawah.",
     notFoundCta: "Kembali ke beranda",
     notFoundShortcuts: "Tujuan utama",
     anchorProjects: "proyek",
     anchorAbout: "tentang",
     anchorInstall: "instalasi",
     anchorCapabilities: "kemampuan",
-    anchorRoadmap: "rencana",
-    anchorStatus: "status",
-    anchorSource: "sumber",
+    anchorDocs: "panduan",
   },
   en: {
     navProjects: "Projects",
@@ -247,31 +199,22 @@ export const CHROME: Record<Lang, SiteCopy> = {
     skipLink: "Skip to content",
     heroKicker: "Independent software lab",
     heroSub:
-      "We turn ideas into working software to test them in practice, then record the findings openly, including where an approach fails.",
+      "Turning ideas into working software, then documenting every outcome in the open.",
     heroCtaPrimary: "Explore projects",
-    heroCtaSecondary: "How we work",
     projectsLabel: "Projects",
-    projectsTitle: "Projects we build",
-    activeProjectsLabel: "Available now",
+    projectsTitle: "Catalog & experiments",
     plannedProjectsLabel: "Planned experiments",
-    plannedProjectsNote: "These three projects are still in problem definition and scope planning.",
     viewProjectCta: "Details & install",
     aboutLabel: "About",
     aboutTitle: "How we work",
-    aboutP1:
-      "MiniLabs is an independent software workshop. Each project begins with one practical question we want to answer through code that runs.",
-    aboutP2:
-      "The topics vary from developer tooling to static publishing. Every change log and test note stays public so the next decision rests on observed results.",
+    aboutIntro:
+      "MiniLabs runs as a small software workshop. Every project begins from one clear engineering problem before expanding in scope.",
     aboutPrinciples: [
-      { title: "One problem first", body: "Each project stays focused on a single core idea so testing stays clear." },
-      { title: "Honest notes", body: "Test outcomes are written as observed, including approaches that hit a dead end." },
-      { title: "Open history", body: "Code changes, field notes, and system boundaries are documented from the start." },
-      { title: "Build only enough", body: "Features are added only when required to prove the underlying idea." },
+      { title: "One problem first", body: "Focus on one practical problem or hypothesis before expanding scope." },
+      { title: "Field tested", body: "Every approach is tested on real workflows, including approaches that fall short." },
+      { title: "Open by default", body: "Source code, architecture notes, and system boundaries stay public from day one." },
+      { title: "Build only enough", body: "New capabilities enter only when required to prove the central idea." },
     ],
-    aboutMetaTotal: "{total} projects & experiments",
-    aboutMetaLive: "{count} available",
-    aboutMetaBeta: "{count} beta",
-    aboutMetaPlanned: "{count} planned",
     aboutCta: "MiniLabs on GitHub",
     projectEyebrow: "Project",
     quickFactsTitle: "Quick facts",
@@ -282,35 +225,23 @@ export const CHROME: Record<Lang, SiteCopy> = {
     factDocs: "Documentation",
     factRepo: "Repository",
     factDocsCount: "{count} guides",
-    factAvailability: "Availability",
-    factNotReleased: "Not yet released",
     installTitle: "Installation",
-    installCta: "Install now",
     installIntroDefault: "Follow these steps to install {name}.",
     tabUnix: "macOS / Linux",
     tabWindows: "Windows",
     tabDesktop: "Desktop App",
     capabilitiesTitle: "Key capabilities",
-    roadmapTitle: "Roadmap",
-    statusTitle: "Status & initial scope",
     statusLive: "Available",
     statusBeta: "Beta",
     statusPlanned: "Planned",
-    sourceTitle: "Documentation & source code",
-    sourceIntro: "Read the full guides or inspect the {name} source code directly on GitHub.",
     starterDocsTitle: "Start reading",
-    githubCta: "Open GitHub",
     docsCta: "Open docs",
-    backToLabs: "MiniLabs",
     backToProjects: "All projects",
-    tryActiveCta: "Open {name} (Available)",
+    tryActiveCta: "Open {name}",
     docsIndexTitle: "Documentation",
     docsOverviewLabel: "Overview",
-    docsBack: "All documentation",
     docsNavLabel: "Documentation navigation",
     docsMenuToggle: "Docs menu",
-    docsDirectoryTitle: "Documentation directory",
-    docsInternalGroupNote: "Frozen internal specifications and kernel contracts for contributors.",
     docsAmendmentsSummary: "Version notes & amendment summary",
     docsViewOnGithub: "View source on GitHub",
     headingAnchorAria: "Link to section",
@@ -320,29 +251,26 @@ export const CHROME: Record<Lang, SiteCopy> = {
     docsOtherSection: "Other",
     breadcrumbHome: "MiniLabs",
     breadcrumbLabel: "Breadcrumb",
-    quickInstallLabel: "Quick install",
     copyBtn: "Copy",
     copiedBtn: "Copied",
     copyCommandAria: "Copy command",
     copyCodeAria: "Copy code",
     homeTitle: "MiniLabs | Software projects and experiments",
     homeDesc:
-      "We build software projects and experiments at MiniLabs, from coding agents to a CMS, and record what the tests show.",
+      "MiniLabs builds open software projects from coding agents to a CMS, and records outcomes in the open.",
     ogImageAlt: "MiniLabs: Exploring ideas. Engineering possibilities.",
     footerProjects: "Projects",
     footerDocs: "Docs",
     footerGithub: "GitHub",
     notFoundTitle: "404: Page not found",
     notFoundHeading: "Page not found",
-    notFoundBody: "No page exists at this address. Return to the home page or open one of the links below.",
+    notFoundBody: "No page exists at this address. Return home or open one of the links below.",
     notFoundCta: "Back to home",
     notFoundShortcuts: "Quick links",
     anchorProjects: "projects",
     anchorAbout: "about",
     anchorInstall: "install",
     anchorCapabilities: "capabilities",
-    anchorRoadmap: "roadmap",
-    anchorStatus: "status",
-    anchorSource: "source",
+    anchorDocs: "guides",
   },
 }

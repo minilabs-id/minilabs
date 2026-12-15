@@ -35,7 +35,11 @@ const required = [
   "llms.txt",
   ".nojekyll",
   "styles.css",
+  "home.css",
+  "project.css",
+  "docs.css",
   "app.js",
+  "hero.js",
   "logo.svg",
   "favicon.ico",
   "favicon-48x48.png",
@@ -173,6 +177,27 @@ for (const file of htmlFiles(site)) {
   if (!/<link rel="stylesheet" href="\/styles\.css\?v=[^"]+"/.test(html)) {
     fail(`${rel}: link stylesheet eksternal /styles.css?v=... hilang`)
   }
+  if (rel === "index.html" || rel === "en/index.html") {
+    if (!/<link rel="stylesheet" href="\/home\.css\?v=[^"]+"/.test(html)) {
+      fail(`${rel}: link stylesheet /home.css?v=... hilang`)
+    }
+    if (!/<script src="\/hero\.js\?v=[^"]+" defer><\/script>/.test(html)) {
+      fail(`${rel}: script /hero.js?v=... hilang`)
+    }
+  } else {
+    if (/\/hero\.js\?v=/.test(html)) {
+      fail(`${rel}: halaman non-beranda tidak boleh memuat hero.js`)
+    }
+    if (rel.includes("/docs/")) {
+      if (!/<link rel="stylesheet" href="\/docs\.css\?v=[^"]+"/.test(html)) {
+        fail(`${rel}: link stylesheet /docs.css?v=... hilang`)
+      }
+    } else if (rel.startsWith("projects/") || rel.startsWith("en/projects/")) {
+      if (!/<link rel="stylesheet" href="\/project\.css\?v=[^"]+"/.test(html)) {
+        fail(`${rel}: link stylesheet /project.css?v=... hilang`)
+      }
+    }
+  }
   // Cegah <nav> bersarang di dalam <nav>
   if (/<nav\b[^>]*>(?:(?!<\/nav>)[\s\S])*<nav\b/i.test(html)) {
     fail(`${rel}: ditemukan elemen <nav> bersarang di dalam <nav>`)
@@ -195,6 +220,7 @@ for (const file of htmlFiles(site)) {
     const expectedLang = rel.startsWith("en/") ? "en" : "id"
     if (!html.includes(`hreflang="${expectedLang}"`)) fail(`${rel}: hreflang ${expectedLang} hilang`)
     if (!html.includes('class="gb-shell"')) fail(`${rel}: layout GitBook (.gb-shell) hilang`)
+    if (!html.includes("data-clone-nav")) fail(`${rel}: target kloning navigasi mobile (data-clone-nav) hilang`)
     if (html.includes('class="trow"')) fail(`${rel}: masih ada tabel diratakan sebagai <p class="trow">`)
     if (html.includes("<table>")) docTablesCount++
   }

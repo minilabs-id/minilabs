@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { parseSummary, renderMarkdown, resolveDocLink, selectTocHeadings, summarizeTitle } from "./docs.ts"
-import { minifyCss } from "./minify.ts"
+import { minifyCss, minifyJs } from "./minify.ts"
 import { buildAgentCard } from "./catalog.ts"
 import { PROJECTS } from "./projects.ts"
 import { bi } from "./icons.ts"
@@ -163,6 +163,18 @@ test("minifyCss strips comments and preserves media queries, strings, and calc s
   assert.ok(min.includes("and (max-width:1000px)"))
   assert.ok(min.includes("calc(100% - 2rem)"))
   assert.ok(min.includes('content:"a : b"'))
+})
+
+test("minifyJs produces compact valid client bundles for app.js and hero.js", async () => {
+  const { readFileSync } = await import("node:fs")
+  const rawApp = readFileSync("app.js", "utf8")
+  const rawHero = readFileSync("hero.js", "utf8")
+  const minApp = await minifyJs("app.js")
+  const minHero = await minifyJs("hero.js")
+  assert.ok(minApp.length > 0 && minApp.length < rawApp.length * 0.65)
+  assert.ok(minHero.length > 0 && minHero.length < rawHero.length * 0.65)
+  assert.ok(!minApp.includes("offsetWidth"))
+  assert.ok(!minHero.includes("offsetWidth"))
 })
 
 test("buildAgentCard generates valid local JSON for active agent projects", () => {

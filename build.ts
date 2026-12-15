@@ -1,7 +1,7 @@
 // MiniLabs — SSG minim: hub + halaman detail proyek + dokumentasi gaya GitBook, bilingual (id/en).
 // Zero-dependency (node:fs/path). Baca projects.ts + copy.ts → generate site/ secara atomik.
 // Dokumentasi dirender dari `docs/` (id) dan `docs-en/` (en) berbasis SUMMARY.md + README.md.
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { dirname, join } from "node:path"
 import { PROJECTS, type InstallStep, type Project } from "./projects.ts"
@@ -9,14 +9,16 @@ import {
   type DocCollection,
   type DocHeading,
   type DocPage,
+  type SummaryEntry,
   type SummarySection,
   esc,
   escAttr,
   fetchProjectDocs,
+  renderCodeBlock,
   selectTocHeadings,
 } from "./docs.ts"
 import { CHROME, LANGS, type Lang } from "./copy.ts"
-import { minifyCss } from "./minify.ts"
+import { minifyCss, minifyJs } from "./minify.ts"
 import {
   AI_CATALOG_PATH,
   ARD_PATH,
@@ -41,7 +43,6 @@ const sha10 = (buf: string | Buffer): string =>
 const version = (rel: string): string => sha10(readFileSync(join(root, rel)))
 const assetUrl = (rel: string): string => `/${rel}?v=${version(rel)}`
 const fontUrl = (file: string): string => assetUrl(`fonts/${file}`)
-const appJsUrl = assetUrl("app.js")
 const logoUrl = assetUrl("logo.svg")
 const iconIcoUrl = assetUrl("favicon.ico")
 const icon48Url = assetUrl("favicon-48x48.png")
@@ -58,13 +59,26 @@ const logoSize = (() => {
   return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null
 })()
 
-// Stylesheet eksternal diminifikasi & diberi hash konten agar bisa di-cache 1 tahun di Cloudflare.
-const rawCss = readFileSync(join(root, "styles.css"), "utf8").replace(
-  /\/fonts\/([\w.-]+\.woff2)/g,
-  (_, file: string) => fontUrl(file),
-)
-const minifiedCss = minifyCss(rawCss)
-const stylesUrl = `/styles.css?v=${sha10(minifiedCss)}`
+// Stylesheet & skrip eksternal diminifikasi serta diberi hash konten (immutable cache 1 tahun).
+const prepareCss = (file: string): { content: string; url: string } => {
+  const raw = readFileSync(join(root, file), "utf8").replace(
+    /\/fonts\/([\w.-]+\.woff2)/g,
+    (_, fontFile: string) => fontUrl(fontFile),
+  )
+  const content = minifyCss(raw)
+  return { content, url: `/${file}?v=${sha10(content)}` }
+}
+
+const cssCore = prepareCss("styles.css")
+const cssHome = prepareCss("home.css")
+const cssProject = prepareCss("project.css")
+const cssDocs = prepareCss("docs.css")
+const stylesUrl = cssCore.url
+
+const jsCoreContent = await minifyJs(join(root, "app.js"))
+const appJsUrl = `/app.js?v=${sha10(jsCoreContent)}`
+const jsHeroContent = await minifyJs(join(root, "hero.js"))
+const heroJsUrl = `/hero.js?v=${sha10(jsHeroContent)}`
 
 // Identitas brand (Bahasa Inggris, sama di semua locale).
 const HERO_LINES = ["Ideas are meant", "to be built."]
@@ -153,8 +167,12 @@ for (const p of PROJECTS) {
   DOC_COLLECTIONS.set(p.slug, collectionsByLang)
 }
 
-// ── 2. Siapkan direktori staging ────────────────────────────────────────
-rmSync(staging, { recursive: true, force: true })
+// ── 2. Bersihkan residu staging lama & siapkan staging baru ─────────────
+for (const entry of readdirSync(root)) {
+  if (/^\.site-(?:staging|old)-/.test(entry)) {
+    rmSync(join(root, entry), { recursive: true, force: true })
+  }
+}
 mkdirSync(staging, { recursive: true })
 
 function write(rel: string, content: string): void {
@@ -181,14 +199,17 @@ function renderBreadcrumb(items: Array<{ label: string; href?: string }>, lang: 
   </nav>`
 }
 
-function renderCodeBlock(command: string, lang: Lang, codeLang = "sh"): string {
-  const t = CHROME[lang]
-  return `<div class="codeblock">
-    <div class="codeblock__bar">
-      <span class="codeblock__lang">${esc(codeLang)}</span>
-      <button type="button" class="copy-btn" data-copy data-copied-label="${escAttr(t.copiedBtn)}" aria-label="${escAttr(`${t.copyCommandAria}: ${command}`)}"><span class="copy-btn__icon copy-btn__icon--idle">${bi("clipboard")}</span><span class="copy-btn__icon copy-btn__icon--done">${bi("check2")}</span><span class="copy-btn__text">${esc(t.copyBtn)}</span></button>
-    </div>
-    <pre><code>${esc(command)}</code></pre>
+function renderStarterDocCards(pages: DocPage[], docsHref: string, gridClass = "starter-docs__grid"): string {
+  if (!pages.length) return ""
+  return `<div class="${gridClass}">
+    ${pages
+      .map(
+        (pg) => `<a class="starter-doc-card" href="${escAttr(`${docsHref}${pg.name}/`)}">
+          <span class="starter-doc-card__section">${esc(pg.sectionTitle)}</span>
+          <span class="starter-doc-card__title">${esc(pg.title)}</span>
+        </a>`,
+      )
+      .join("")}
   </div>`
 }
 
@@ -208,11 +229,24 @@ function layout(opts: {
   title: string
   desc: string
   body: string
+  routeCss?: string
+  includeHeroJs?: boolean
   isSite?: boolean
   langHrefOverride?: Partial<Record<Lang, string>>
   noindex?: boolean
 }): string {
-  const { lang, rel, title, desc, body, isSite = false, langHrefOverride, noindex = false } = opts
+  const {
+    lang,
+    rel,
+    title,
+    desc,
+    body,
+    routeCss,
+    includeHeroJs = false,
+    isSite = false,
+    langHrefOverride,
+    noindex = false,
+  } = opts
   const canon = `${base}${href(lang, rel)}`
   const alts = isSite
     ? LANGS.map(
@@ -287,7 +321,7 @@ ${ogMeta.type ? `<meta property="og:image:type" content="${ogMeta.type}" />\n` :
 <link rel="apple-touch-icon" sizes="180x180" href="${appleTouchUrl}" />
 <link rel="preload" href="${fontUrl("inter-latin-standard-normal.woff2")}" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="${stylesUrl}" />
-<script>document.documentElement.classList.add("js")</script>
+${routeCss ? `<link rel="stylesheet" href="${routeCss}" />\n` : ""}<script>document.documentElement.classList.add("js")</script>
 ${jsonLd}
 </head>
 <body>
@@ -299,7 +333,7 @@ ${header(lang, rel, showLang, langHrefOverride)}
 ${footer(lang)}
 </div>
 <script src="${appJsUrl}" defer></script>
-</body>
+${includeHeroJs ? `<script src="${heroJsUrl}" defer></script>\n` : ""}</body>
 </html>`
 }
 
@@ -356,16 +390,9 @@ function footer(lang: Lang): string {
       <span${taglineLang}>${FOOTER_TAGLINE}</span>
     </div>
     <div class="footer__links">
-      <div class="footer__links-main">
-        <a href="${homeUrl(lang)}#${t.anchorProjects}">${esc(t.footerProjects)}</a>
-        ${hasFeaturedDocs ? `<a href="${featuredDocsHref}">${esc(t.footerDocs)}</a>` : ""}
-        <a class="link-with-icon" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.footerGithub)}</span>${bi("box-arrow-up-right")}</a>
-      </div>
-      <span class="meta-sep footer__sep" aria-hidden="true">/</span>
-      <div class="footer__links-meta">
-        <a href="/llms.txt">llms.txt</a>
-        <a href="${ARD_PATH}">ARD</a>
-      </div>
+      <a href="${homeUrl(lang)}#${t.anchorProjects}">${esc(t.footerProjects)}</a>
+      ${hasFeaturedDocs ? `<a href="${featuredDocsHref}">${esc(t.footerDocs)}</a>` : ""}
+      <a class="link-with-icon" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.footerGithub)}</span>${bi("box-arrow-up-right")}</a>
     </div>
   </div>
 </footer>`
@@ -373,13 +400,14 @@ function footer(lang: Lang): string {
 
 // ── Seksi Halaman Detail Proyek ─────────────────────────────────────────
 function renderCommandSteps(steps: InstallStep[], lang: Lang): string {
+  const t = CHROME[lang]
   const items = steps
     .filter((s) => Boolean(s.command))
     .map(
       (s) => `
       <li class="step">
         <span class="step__label">${esc(s.label)}</span>
-        ${renderCodeBlock(s.command!, lang, s.platform === "windows" ? "powershell" : "sh")}
+        ${renderCodeBlock(s.command!, lang, s.platform === "windows" ? "powershell" : "sh", `${t.copyCommandAria}: ${s.command!}`)}
       </li>`,
     )
     .join("")
@@ -419,6 +447,7 @@ function renderInstallContent(p: Project, lang: Lang): string {
   ]
 
   if (desktopSteps.length > 0) {
+    const desktopNote = c.installNoteDesktop ? `<p class="step__note">${esc(c.installNoteDesktop)}</p>` : ""
     tabs.push({
       id: `${p.slug}-tab-desktop`,
       label: t.tabDesktop,
@@ -432,7 +461,7 @@ function renderInstallContent(p: Project, lang: Lang): string {
             </div>`,
           )
           .join("")}
-      </div>`,
+      </div>${desktopNote}`,
     })
   }
 
@@ -471,32 +500,21 @@ function renderQuickFactsCard(p: Project, lang: Lang): string {
     },
   ]
 
-  if (p.status === "planned") {
-    rows.push({ label: t.factAvailability, valueHtml: esc(t.factNotReleased) })
-  } else {
-    if (p.facts?.surface) rows.push({ label: t.factSurface, valueHtml: esc(p.facts.surface) })
-    if (p.facts?.runtime) rows.push({ label: t.factRuntime, valueHtml: esc(p.facts.runtime) })
-    if (p.facts?.license) rows.push({ label: t.factLicense, valueHtml: esc(p.facts.license) })
-    if (docsCount > 0) {
-      rows.push({
-        label: t.factDocs,
-        valueHtml: `<a href="${docsHref}">${esc(t.factDocsCount.replace("{count}", String(docsCount)))}</a>`,
-      })
-    }
-    if (p.repo) {
-      rows.push({
-        label: t.factRepo,
-        valueHtml: `<a class="link-with-icon" href="https://github.com/${p.repo}" rel="noopener noreferrer"><span>${esc(p.repo)}</span>${bi("box-arrow-up-right")}</a>`,
-      })
-    }
+  if (p.facts?.surface) rows.push({ label: t.factSurface, valueHtml: esc(p.facts.surface) })
+  if (p.facts?.runtime) rows.push({ label: t.factRuntime, valueHtml: esc(p.facts.runtime) })
+  if (p.facts?.license) rows.push({ label: t.factLicense, valueHtml: esc(p.facts.license) })
+  if (docsCount > 0) {
+    rows.push({
+      label: t.factDocs,
+      valueHtml: `<a href="${docsHref}">${esc(t.factDocsCount.replace("{count}", String(docsCount)))}</a>`,
+    })
   }
-
-  const quickInstallHtml = p.facts?.quickInstall
-    ? `<div class="facts-card__install">
-        <span class="facts-card__install-label">${esc(t.quickInstallLabel)}</span>
-        ${renderCodeBlock(p.facts.quickInstall, lang, "sh")}
-      </div>`
-    : ""
+  if (p.repo) {
+    rows.push({
+      label: t.factRepo,
+      valueHtml: `<a class="link-with-icon" href="https://github.com/${p.repo}" rel="noopener noreferrer"><span>${esc(p.repo)}</span>${bi("box-arrow-up-right")}</a>`,
+    })
+  }
 
   return `<aside class="facts-card" aria-label="${escAttr(t.quickFactsTitle)}">
     <h2 class="facts-card__title">${esc(t.quickFactsTitle)}</h2>
@@ -505,11 +523,12 @@ function renderQuickFactsCard(p: Project, lang: Lang): string {
         .map((r) => `<div class="facts-list__row"><dt>${esc(r.label)}</dt><dd>${r.valueHtml}</dd></div>`)
         .join("")}
     </dl>
-    ${quickInstallHtml}
   </aside>`
 }
 
 function detailSections(p: Project, lang: Lang): string {
+  if (p.status === "planned") return ""
+
   const t = CHROME[lang]
   const c = p.content[lang]
   const col = DOC_COLLECTIONS.get(p.slug)?.[lang]
@@ -523,55 +542,22 @@ function detailSections(p: Project, lang: Lang): string {
       title: t.installTitle,
       body: renderInstallContent(p, lang),
     })
-  } else if (c.plannedNote) {
-    sections.push({
-      id: t.anchorStatus,
-      title: t.statusTitle,
-      body: `<p class="planned-note">${esc(c.plannedNote)}</p>
-        <div class="project__links">
-          <a class="btn" href="${href(lang, `projects/${featured.slug}/`)}"><span>${esc(t.tryActiveCta.replace("{name}", featured.name))}</span>${bi("arrow-right")}</a>
-          <a class="btn btn--ghost" href="${homeUrl(lang)}#${t.anchorProjects}">${bi("arrow-left")}<span>${esc(t.backToProjects)}</span></a>
-          <a class="btn btn--ghost" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.aboutCta)}</span>${bi("box-arrow-up-right")}</a>
-        </div>`,
-    })
   }
 
   if (c.highlights && c.highlights.length) {
-    const isLive = p.status === "live"
     sections.push({
-      id: isLive ? t.anchorCapabilities : t.anchorRoadmap,
-      title: isLive ? t.capabilitiesTitle : t.roadmapTitle,
+      id: t.anchorCapabilities,
+      title: t.capabilitiesTitle,
       body: `<ul class="highlights">${c.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`,
     })
   }
 
-  if (p.repo) {
+  if (hasDocs) {
     const starterPages = (col?.pages ?? []).slice(0, 4)
-    const starterHtml = starterPages.length
-      ? `<div class="starter-docs">
-          <h3 class="starter-docs__title">${esc(t.starterDocsTitle)}</h3>
-          <div class="starter-docs__grid">
-            ${starterPages
-              .map(
-                (pg) => `<a class="starter-doc-card" href="${docsHref}${pg.name}/">
-                  <span class="starter-doc-card__section">${esc(pg.sectionTitle)}</span>
-                  <span class="starter-doc-card__title">${esc(pg.title)}</span>
-                </a>`,
-              )
-              .join("")}
-          </div>
-        </div>`
-      : ""
-
     sections.push({
-      id: t.anchorSource,
-      title: t.sourceTitle,
-      body: `<p class="pblock__intro">${esc(t.sourceIntro.replace("{name}", p.name))}</p>
-        ${starterHtml}
-        <div class="project__links">
-          ${hasDocs ? `<a class="btn" href="${docsHref}">${bi("book")}<span>${esc(t.docsCta)}</span></a>` : ""}
-          <a class="btn btn--ghost" href="https://github.com/${p.repo}" rel="noopener noreferrer"><span>${esc(t.githubCta)}</span>${bi("box-arrow-up-right")}</a>
-        </div>`,
+      id: t.anchorDocs,
+      title: t.starterDocsTitle,
+      body: renderStarterDocCards(starterPages, docsHref),
     })
   }
 
@@ -586,20 +572,14 @@ function detailSections(p: Project, lang: Lang): string {
     .join("")
 }
 
-function renderAboutMeta(lang: Lang): string {
-  const t = CHROME[lang]
-  const liveCount = PROJECTS.filter((p) => p.status === "live").length
-  const betaCount = PROJECTS.filter((p) => p.status === "beta").length
-  const plannedCount = PROJECTS.filter((p) => p.status === "planned").length
-  const parts: string[] = []
-  if (liveCount > 0) parts.push(t.aboutMetaLive.replace("{count}", String(liveCount)))
-  if (betaCount > 0) parts.push(t.aboutMetaBeta.replace("{count}", String(betaCount)))
-  if (plannedCount > 0) parts.push(t.aboutMetaPlanned.replace("{count}", String(plannedCount)))
-  const totalPart = t.aboutMetaTotal.replace("{total}", String(PROJECTS.length))
-  return parts.length ? `${totalPart}: ${parts.join(", ")}.` : `${totalPart}.`
+// ── Helper GitBook Dokumentasi (Sidebar + TOC + Prev/Next) ──────────────
+function renderDocNavItem(item: SummaryEntry, docsRel: string, activeName: string): string {
+  const url = item.localName ? `/${docsRel}${item.localName}/` : item.href!
+  const isActive = Boolean(item.localName && item.localName === activeName)
+  const badge = item.badge ? `<span class="doc-lang-tag">${esc(item.badge)}</span>` : ""
+  return `<li><a class="gb-nav__link${isActive ? " is-active" : ""}" href="${escAttr(url)}"${isActive ? ' aria-current="page"' : ""}><span>${esc(item.title)}</span>${badge}</a></li>`
 }
 
-// ── Helper GitBook Dokumentasi (Sidebar + TOC + Prev/Next) ──────────────
 function renderGitBookNavTree(opts: {
   sections: SummarySection[]
   docsRel: string
@@ -620,14 +600,7 @@ function renderGitBookNavTree(opts: {
     .map((sec) => {
       const hasActive = sec.items.some((item) => item.localName === activeName)
       const listHtml = `<ul class="gb-nav__list">
-        ${sec.items
-          .map((item) => {
-            const url = item.localName ? `/${docsRel}${item.localName}/` : item.href!
-            const isActive = Boolean(item.localName && item.localName === activeName)
-            const badge = item.badge ? `<span class="doc-lang-tag">${esc(item.badge)}</span>` : ""
-            return `<li><a class="gb-nav__link${isActive ? " is-active" : ""}" href="${escAttr(url)}"${isActive ? ' aria-current="page"' : ""}><span>${esc(item.title)}</span>${badge}</a></li>`
-          })
-          .join("")}
+        ${sec.items.map((item) => renderDocNavItem(item, docsRel, activeName)).join("")}
       </ul>`
 
       if (sec.isInternal) {
@@ -721,15 +694,13 @@ function renderGitBookShell(opts: {
   const mobileTools = `<div class="gb-mobile-tools">
     <details class="docs-mobile-panel docs-nav-mobile">
       <summary>${esc(t.docsMenuToggle)}</summary>
-      <div class="docs-mobile-panel__body">
-        <nav aria-label="${escAttr(t.docsNavLabel)}">${sidebarNav}</nav>
-      </div>
+      <div class="docs-mobile-panel__body" data-clone-nav></div>
     </details>
     ${
       hasToc
         ? `<details class="docs-mobile-panel docs-toc-mobile">
             <summary>${esc(t.tocLabel)}</summary>
-            <div class="docs-mobile-panel__body">${tocList}</div>
+            <div class="docs-mobile-panel__body" data-clone-toc></div>
           </details>`
         : ""
     }
@@ -760,7 +731,6 @@ function renderGitBookShell(opts: {
     <aside class="gb-sidebar" aria-label="${escAttr(t.docsNavLabel)}">
       <div class="gb-sidebar__head">
         <a class="gb-sidebar__back" href="${projectHref}">${bi("arrow-left")}<span>${esc(project.name)}</span></a>
-        <div class="gb-sidebar__project">${esc(project.name)} · ${esc(t.docsIndexTitle)}</div>
       </div>
       <nav aria-label="${escAttr(t.docsNavLabel)}">${sidebarNav}</nav>
     </aside>
@@ -815,9 +785,7 @@ for (const L of LANGS) {
 
   const activeCardsHtml = activeProjects
     .map((p) => {
-      const pHasDocs = Boolean(p.repo && DOCS_AVAILABLE.get(p.slug)?.[lang])
       const pHref = href(lang, `projects/${p.slug}/`)
-      const pDocsHref = href(lang, `projects/${p.slug}/docs/`)
       return `<article class="project-feature">
         <div class="project-feature__main">
           <div class="project-feature__head">
@@ -829,7 +797,6 @@ for (const L of LANGS) {
         </div>
         <div class="project-feature__aside">
           <a class="btn project-feature__cta" href="${pHref}"><span>${esc(t.viewProjectCta)}</span>${bi("arrow-right")}</a>
-          ${pHasDocs ? `<a class="inline-link inline-link--muted project-feature__docs" href="${pDocsHref}">${bi("book")}<span>${esc(t.docsCta)}</span></a>` : ""}
         </div>
       </article>`
     })
@@ -838,15 +805,11 @@ for (const L of LANGS) {
   const plannedStripHtml = plannedProjects.length
     ? `<div class="planned-block">
         <h3 class="group-kicker">${esc(t.plannedProjectsLabel)}</h3>
-        <p class="planned-block__note">${esc(t.plannedProjectsNote)}</p>
         <div class="planned-strip">
           ${plannedProjects
             .map(
               (p) => `<a class="planned-card" href="${href(lang, `projects/${p.slug}/`)}">
-                <div class="planned-card__head">
-                  <span class="planned-card__name">${esc(p.name)}</span>
-                  <span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>
-                </div>
+                <span class="planned-card__name">${esc(p.name)}</span>
                 <p class="planned-card__tagline">${esc(p.content[lang].tagline)}</p>
               </a>`,
             )
@@ -854,8 +817,6 @@ for (const L of LANGS) {
         </div>
       </div>`
     : ""
-
-  const aboutMeta = esc(renderAboutMeta(lang))
 
   const hubBody = `
   <section class="hero ui-gb" id="top" data-hero-reveal>
@@ -872,7 +833,6 @@ for (const L of LANGS) {
         <p class="hero-sub">${esc(t.heroSub)}</p>
         <div class="hero__cta">
           <a class="btn" href="#${escAttr(t.anchorProjects)}"><span>${esc(t.heroCtaPrimary)}</span>${bi("arrow-down")}</a>
-          <a class="btn btn--ghost" href="#${escAttr(t.anchorAbout)}">${bi("layers")}<span>${esc(t.heroCtaSecondary)}</span></a>
         </div>
       </div>
     </div>
@@ -884,7 +844,6 @@ for (const L of LANGS) {
     </div>
     <div class="section__body">
       <h2 class="section__title">${esc(t.projectsTitle)}</h2>
-      <h3 class="group-kicker">${esc(t.activeProjectsLabel)}</h3>
       <div class="active-list">${activeCardsHtml}</div>
       ${plannedStripHtml}
     </div>
@@ -897,8 +856,7 @@ for (const L of LANGS) {
     <div class="section__body">
       <h2 class="section__title">${esc(t.aboutTitle)}</h2>
       <div class="editorial">
-        <p>${esc(t.aboutP1)}</p>
-        <p>${esc(t.aboutP2)}</p>
+        <p>${esc(t.aboutIntro)}</p>
       </div>
       <ol class="principles">
         ${t.aboutPrinciples
@@ -908,7 +866,6 @@ for (const L of LANGS) {
           .join("")}
       </ol>
       <div class="about__foot">
-        <p class="about__meta">${aboutMeta}</p>
         <a class="btn btn--ghost about__cta" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.aboutCta)}</span>${bi("box-arrow-up-right")}</a>
       </div>
     </div>
@@ -916,7 +873,16 @@ for (const L of LANGS) {
 
   write(
     `${prefix(lang)}index.html`,
-    layout({ lang, rel: "", title: t.homeTitle, desc: t.homeDesc, body: hubBody, isSite: true }),
+    layout({
+      lang,
+      rel: "",
+      title: t.homeTitle,
+      desc: t.homeDesc,
+      body: hubBody,
+      routeCss: cssHome.url,
+      includeHeroJs: true,
+      isSite: true,
+    }),
   )
   urls.push(`${base}${href(lang, "")}`)
 
@@ -924,19 +890,30 @@ for (const L of LANGS) {
   for (const [index, p] of PROJECTS.entries()) {
     const c = p.content[lang]
     const rel = `projects/${p.slug}/`
-    const hasInstall = Boolean(c.install && c.install.length)
     const hasDocs = Boolean(p.repo && DOCS_AVAILABLE.get(p.slug)?.[lang])
+    const isPlanned = p.status === "planned"
 
-    const heroActions =
-      p.status === "planned"
+    const heroActions = isPlanned
+      ? `<div class="project__actions">
+          <a class="btn" href="${href(lang, `projects/${featured.slug}/`)}"><span>${esc(t.tryActiveCta.replace("{name}", featured.name))}</span>${bi("arrow-right")}</a>
+          <a class="btn btn--ghost" href="${home}#${t.anchorProjects}">${bi("arrow-left")}<span>${esc(t.backToProjects)}</span></a>
+        </div>`
+      : hasDocs
         ? `<div class="project__actions">
-            <a class="btn" href="${href(lang, `projects/${featured.slug}/`)}"><span>${esc(t.tryActiveCta.replace("{name}", featured.name))}</span>${bi("arrow-right")}</a>
-            <a class="btn btn--ghost" href="${home}#${t.anchorProjects}">${bi("arrow-left")}<span>${esc(t.backToProjects)}</span></a>
+            <a class="btn" href="${href(lang, `projects/${p.slug}/docs/`)}">${bi("book")}<span>${esc(t.docsCta)}</span></a>
           </div>`
-        : `<div class="project__actions">
-            ${hasInstall ? `<a class="btn" href="#${escAttr(t.anchorInstall)}">${bi("download")}<span>${esc(t.installCta)}</span></a>` : ""}
-            ${hasDocs ? `<a class="btn btn--ghost" href="${href(lang, `projects/${p.slug}/docs/`)}">${bi("book")}<span>${esc(t.docsCta)}</span></a>` : ""}
-          </div>`
+        : ""
+
+    const heroMarkup = `<header class="project__hero${isPlanned ? " project__hero--planned" : ""}">
+      <div class="meta-row">
+        <span>${esc(t.projectEyebrow)} ${String(index + 1).padStart(2, "0")}</span>
+        ${isPlanned ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>` : ""}
+      </div>
+      <h1 class="project__name">${esc(p.name)}</h1>
+      <p class="project__tagline">${esc(c.tagline)}</p>
+      <p class="project__overview">${esc(c.overview)}</p>
+      ${heroActions}
+    </header>`
 
     const detailBody = `
     <article class="project">
@@ -948,26 +925,28 @@ for (const L of LANGS) {
         ],
         lang,
       )}
-      <div class="project-hero-grid">
-        <header class="project__hero">
-          <div class="meta-row">
-            <span>${esc(t.projectEyebrow)} ${String(index + 1).padStart(2, "0")}</span>
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>
-          </div>
-          <h1 class="project__name">${esc(p.name)}</h1>
-          <p class="project__tagline">${esc(c.tagline)}</p>
-          <p class="project__overview">${esc(c.overview)}</p>
-          ${heroActions}
-        </header>
-        ${renderQuickFactsCard(p, lang)}
-      </div>
+      ${
+        isPlanned
+          ? heroMarkup
+          : `<div class="project-hero-grid">
+              ${heroMarkup}
+              ${renderQuickFactsCard(p, lang)}
+            </div>`
+      }
       ${detailSections(p, lang)}
     </article>`
 
     write(
       `${prefix(lang)}${rel}index.html`,
-      layout({ lang, rel, title: `${p.name} | MiniLabs`, desc: c.tagline, body: detailBody, isSite: true }),
+      layout({
+        lang,
+        rel,
+        title: `${p.name} | MiniLabs`,
+        desc: c.tagline,
+        body: detailBody,
+        routeCss: cssProject.url,
+        isSite: true,
+      }),
     )
     urls.push(`${base}${href(lang, rel)}`)
   }
@@ -991,44 +970,6 @@ for (const p of PROJECTS) {
     const docsPath = `projects/${p.slug}/docs/`
     const projectHref = href(lang, `projects/${p.slug}/`)
 
-    // Direktori terstruktur untuk halaman Overview (/docs/)
-    const userSections = col.sections.filter((s) => !s.isInternal)
-    const internalSections = col.sections.filter((s) => s.isInternal)
-
-    const renderSectionList = (sec: SummarySection, cols = false) =>
-      `<ul class="doclist${cols ? " doclist--cols" : ""}">
-        ${sec.items
-          .map((item) => {
-            const url = item.localName ? `/${docsRel}${item.localName}/` : item.href!
-            const badge = item.badge ? `<span class="doc-lang-tag">${esc(item.badge)}</span>` : ""
-            return `<li><a href="${escAttr(url)}"><span>${esc(item.title)}</span>${badge}</a></li>`
-          })
-          .join("\n")}
-      </ul>`
-
-    const directoryHtml = `<section class="gb-directory" aria-label="${escAttr(t.docsDirectoryTitle)}">
-      <h2 class="gb-directory__title">${esc(t.docsDirectoryTitle)}</h2>
-      <div class="docgroups">
-        ${userSections
-          .map(
-            (sec) => `<section class="docgroup">
-              <h3 class="docgroup__title">${esc(sec.title)}</h3>
-              ${renderSectionList(sec)}
-            </section>`,
-          )
-          .join("\n")}
-      </div>
-      ${internalSections
-        .map(
-          (sec) => `<section class="docgroup--internal">
-            <h3 class="docgroup__title">${esc(sec.title)}</h3>
-            <p class="docgroup__note">${esc(t.docsInternalGroupNote)}</p>
-            ${renderSectionList(sec, true)}
-          </section>`,
-        )
-        .join("\n")}
-    </section>`
-
     const firstPage = col.pages[0]
     const overviewBody = renderGitBookShell({
       project: p,
@@ -1043,7 +984,6 @@ for (const p of PROJECTS) {
       ],
       title: col.overview?.title ?? `${p.name}: ${t.docsIndexTitle}`,
       articleHtml: col.overview?.html ?? "",
-      extraAfterProse: directoryHtml,
       tocHeadings: selectTocHeadings(col.overview?.headings ?? []),
       sourcePath: col.overview?.sourcePath,
       next: firstPage ? { href: `/${docsRel}${firstPage.name}/`, title: firstPage.title } : undefined,
@@ -1057,6 +997,7 @@ for (const p of PROJECTS) {
         title: `${p.name}: ${t.docsIndexTitle}`,
         desc: `${t.docsIndexTitle} ${p.name}.`,
         body: overviewBody,
+        routeCss: cssDocs.url,
         isSite: hasOtherDocsIndex,
       }),
     )
@@ -1111,6 +1052,7 @@ for (const p of PROJECTS) {
           title: `${d.title} | ${p.name}`,
           desc: `${t.docsIndexTitle} ${p.name}: ${d.title}.`,
           body: docBody,
+          routeCss: cssDocs.url,
           isSite: hasOtherLanguagePage,
           langHrefOverride,
         }),
@@ -1141,8 +1083,8 @@ write(AI_CATALOG_PATH.replace(/^\//, ""), buildAiCatalogManifest())
     <article class="not-found" data-404 data-en-title="${escAttr(ten.notFoundTitle)}">
       <p class="not-found__code">404</p>
       <h1 class="gb-title" data-en-text="${escAttr(ten.notFoundHeading)}">${esc(tid.notFoundHeading)}</h1>
-      <p class="planned-note" data-en-text="${escAttr(ten.notFoundBody)}">${esc(tid.notFoundBody)}</p>
-      <div class="project__links">
+      <p class="not-found__body" data-en-text="${escAttr(ten.notFoundBody)}">${esc(tid.notFoundBody)}</p>
+      <div class="project__actions">
         <a class="btn" href="/" data-en-href="/en/">${bi("arrow-left")}<span data-en-text="${escAttr(ten.notFoundCta)}">${esc(tid.notFoundCta)}</span></a>
         <a class="btn btn--ghost" href="/en/">English</a>
       </div>
@@ -1212,10 +1154,14 @@ write(
   ].join("\n"),
 )
 
-// ── 8. Aset statis + styles.css ter-minifikasi ──────────────────────────
-write("styles.css", minifiedCss)
+// ── 8. Aset statis + CSS/JS ter-minifikasi ──────────────────────────────
+write("styles.css", cssCore.content)
+write("home.css", cssHome.content)
+write("project.css", cssProject.content)
+write("docs.css", cssDocs.content)
+write("app.js", jsCoreContent)
+write("hero.js", jsHeroContent)
 for (const f of [
-  "app.js",
   "logo.svg",
   "favicon.ico",
   "favicon-48x48.png",

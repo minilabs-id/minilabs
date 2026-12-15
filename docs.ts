@@ -29,6 +29,22 @@ export function escAttr(s: string): string {
   return esc(s).replace(/"/g, "&quot;")
 }
 
+/** Komponen blok kode bersama (dipakai oleh SSG install steps dan Markdown renderer). */
+export function renderCodeBlock(content: string, lang: Lang, codeLang = "", ariaLabel?: string): string {
+  const t = CHROME[lang]
+  const barLang = codeLang ? `<span class="codeblock__lang">${esc(codeLang)}</span>` : "<span></span>"
+  const copyAria = ariaLabel ?? t.copyCodeAria
+  const codeClass = codeLang ? ` class="language-${escAttr(codeLang)}"` : ""
+  return (
+    `<div class="codeblock">` +
+    `<div class="codeblock__bar">${barLang}` +
+    `<button type="button" class="copy-btn" data-copy data-copied-label="${escAttr(t.copiedBtn)}" aria-label="${escAttr(copyAria)}"><span class="copy-btn__icon copy-btn__icon--idle">${bi("clipboard")}</span><span class="copy-btn__icon copy-btn__icon--done">${bi("check2")}</span><span class="copy-btn__text">${esc(t.copyBtn)}</span></button>` +
+    `</div>` +
+    `<pre><code${codeClass}>${esc(content)}</code></pre>` +
+    `</div>`
+  )
+}
+
 /** Hapus sintaks markdown inline sederhana untuk label teks polos (TOC / judul). */
 export function stripInlineMarkdown(s: string): string {
   return s
@@ -60,6 +76,17 @@ export function summarizeTitle(raw: string, maxLen = 78): { short: string; subti
   const lastSpace = slice.lastIndexOf(" ")
   const cut = lastSpace > 24 ? slice.slice(0, lastSpace) : slice
   return { short: `${cut.replace(/[,:;—–-]+$/, "").trim()}…`, subtitle: clean }
+}
+
+/** Rapikan judul nav/kartu docs agar bebas tanda hubung pemisah (—/–/-). */
+export function cleanDocLabel(s: string): string {
+  return s
+    .replace(/\(([^)]*?)\s+[—–-]\s+([^)]*?)\)/g, "($1, $2)")
+    .replace(/\s+[—–]\s+/g, ": ")
+    .replace(/\bSub-Agents\b/g, "Subagents")
+    .replace(/\bsub-agents\b/g, "subagents")
+    .replace(/\bopen-source\b/gi, "open source")
+    .trim()
 }
 
 // ── Markdown → HTML ──────────────────────────────────────────────────────
@@ -320,15 +347,7 @@ export function renderMarkdown(md: string, ctx: DocLinkContext): RenderedMarkdow
 
   const flushCode = () => {
     if (inCode) {
-      const langLabel = codeLang ? `<span class="codeblock__lang">${esc(codeLang)}</span>` : `<span></span>`
-      out.push(
-        `<div class="codeblock">` +
-          `<div class="codeblock__bar">${langLabel}` +
-          `<button type="button" class="copy-btn" data-copy data-copied-label="${escAttr(copyCopy.copiedBtn)}" aria-label="${escAttr(copyCopy.copyCodeAria)}"><span class="copy-btn__icon copy-btn__icon--idle">${bi("clipboard")}</span><span class="copy-btn__icon copy-btn__icon--done">${bi("check2")}</span><span class="copy-btn__text">${esc(copyCopy.copyBtn)}</span></button>` +
-          `</div>` +
-          `<pre><code${codeLang ? ` class="language-${escAttr(codeLang)}"` : ""}>${esc(code.join("\n"))}</code></pre>` +
-          `</div>`,
-      )
+      out.push(renderCodeBlock(code.join("\n"), lang, codeLang, copyCopy.copyCodeAria))
       code = []
       codeLang = ""
       inCode = false
@@ -513,14 +532,14 @@ export function parseSummary(
     const line = rawLine.trim()
     const sec = /^##\s+(.*)$/.exec(line)
     if (sec) {
-      const title = stripInlineMarkdown(sec[1]!)
+      const title = cleanDocLabel(stripInlineMarkdown(sec[1]!))
       current = { title, isInternal: INTERNAL_SECTION_RE.test(title), items: [] }
       sections.push(current)
       continue
     }
     const item = /^[-*+]\s+\[([^\]]+)\]\(([^)\s]+)\)/.exec(line)
     if (!item) continue
-    const label = stripInlineMarkdown(item[1]!)
+    const label = cleanDocLabel(stripInlineMarkdown(item[1]!))
     const target = item[2]!.trim()
     if (!/\.md$/i.test(target)) continue
 
@@ -682,7 +701,7 @@ export async function fetchProjectDocs(opts: {
   if (existsSync(readmePath)) {
     const rawReadme = readFileSync(readmePath, "utf8")
     const titleLine = /^#\s+(.*)$/m.exec(rawReadme)
-    const title = titleLine ? summarizeTitle(titleLine[1]!).short : CHROME[lang].docsOverviewLabel
+    const title = titleLine ? cleanDocLabel(summarizeTitle(titleLine[1]!).short) : CHROME[lang].docsOverviewLabel
     const body = titleLine ? rawReadme.replace(/^#\s+.*(?:\r?\n)?/m, "") : rawReadme
     const rendered = renderMarkdown(body, { slug, repo, dir: "", docsDir, lang })
     overview = {
@@ -723,7 +742,7 @@ export async function fetchProjectDocs(opts: {
     const rawH1 = titleLine ? stripInlineMarkdown(titleLine[1]!) : name
     const summarized = summarizeTitle(rawH1)
     const summaryLabel = summaryTitleByName.get(name)
-    const title = summaryLabel ?? summarized.short
+    const title = summaryLabel ?? cleanDocLabel(summarized.short)
     const subtitle = rawH1.length > 96 ? summarized.subtitle ?? rawH1 : undefined
     const body = titleLine ? raw.replace(/^#\s+.*(?:\r?\n)?/m, "") : raw
 

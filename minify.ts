@@ -1,5 +1,4 @@
-// Minifier CSS zero-dependency yang aman untuk sintaks modern
-// (mempertahankan string, url(...), @media, dan spasi wajib di dalam calc()/clamp()).
+// Minifier CSS & JS zero-dependency untuk output build statis.
 
 export function minifyCss(css: string): string {
   const strings: string[] = []
@@ -21,4 +20,18 @@ export function minifyCss(css: string): string {
 
   // 3. Kembalikan literal string yang dilindungi
   return out.replace(/__STR_(\d+)__/g, (_m, i: string) => strings[Number(i)]!)
+}
+
+export async function minifyJs(entryPath: string): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [entryPath],
+    target: "browser",
+    minify: true,
+    write: false,
+  })
+  if (!result.success || !result.outputs.length) {
+    const logs = result.logs.map((l) => l.message).join("; ")
+    throw new Error(`minifyJs gagal untuk ${entryPath}: ${logs}`)
+  }
+  return await result.outputs[0]!.text()
 }

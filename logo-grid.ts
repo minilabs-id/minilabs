@@ -30,16 +30,10 @@ export interface LogoGrid {
 
 const DEFAULT_SVG_PATH = join(import.meta.dir, "logo.svg")
 
-function zoneForCol(col: number): LogoZone {
-  if (col <= 4) return "left"
-  if (col <= 8) return "bridge"
-  return "right"
-}
-
-function toneForCol(col: number): LogoTone {
-  if (col <= 4) return "outline"
-  if (col <= 8) return "soft"
-  return "solid"
+function classifyCol(col: number): { zone: LogoZone; tone: LogoTone } {
+  if (col <= 4) return { zone: "left", tone: "outline" }
+  if (col <= 8) return { zone: "bridge", tone: "soft" }
+  return { zone: "right", tone: "solid" }
 }
 
 export function parseLogoGrid(svgContent?: string): LogoGrid {
@@ -75,13 +69,14 @@ export function parseLogoGrid(svgContent?: string): LogoGrid {
       const stepY = ((col * 2 + row) % 3) - 1
       const dx = Math.round(relX * 7.2 + stepX * 8)
       const dy = Math.round(relY * 8.4 + stepY * 8)
+      const { zone, tone } = classifyCol(col)
 
       cells.push({
         col,
         row,
         active,
-        zone: zoneForCol(col),
-        tone: toneForCol(col),
+        zone,
+        tone,
         dx,
         dy,
         order: active ? order++ : 0,

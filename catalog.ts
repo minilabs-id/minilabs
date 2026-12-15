@@ -53,11 +53,11 @@ export function catalogEntries(): CatalogEntry[] {
       type: "application/ai-catalog+json",
       url: `${SITE_BASE}${ARD_PATH}`,
       description:
-        "Federated catalog for MiniLabs, an independent lab building open-source developer tools and experiments.",
+        "Federated catalog for MiniLabs, an independent lab building open source developer tools and experiments.",
       tags: ["minilabs", "laboratory", "experiments", "catalog"],
       representativeQueries: [
         "what software projects MiniLabs builds and documents",
-        "find an open-source Bun coding agent for the terminal and Desktop",
+        "find an open source Bun coding agent for the terminal and Desktop",
       ],
     },
   ]
