@@ -171,9 +171,19 @@ for (const file of htmlFiles(site)) {
   if (h1 !== 1) fail(`${rel}: harus tepat satu <h1> (ada ${h1})`)
   if (!html.includes('classList.add("js")')) fail(`${rel}: hook no-JS (html.js) hilang`)
   if (!html.includes('rel="ard"')) fail(`${rel}: <link rel="ard"> hilang`)
+  const is404 = rel === "404.html" || rel.endsWith("/404.html")
+  const isNoindexFollow = html.includes('content="noindex,follow"')
+  const isIndexable = !is404 && !isNoindexFollow
   if (!html.includes('name="robots"')) fail(`${rel}: meta robots hilang`)
-  if (!html.includes('property="og:image:alt"')) fail(`${rel}: og:image:alt hilang`)
-  if (!html.includes('name="twitter:image:alt"')) fail(`${rel}: twitter:image:alt hilang`)
+  if (is404) {
+    if (!html.includes('content="noindex,nofollow"')) fail(`${rel}: halaman 404 harus noindex,nofollow`)
+    if (html.includes('property="og:image"')) fail(`${rel}: halaman 404 sebaiknya tidak memuat og:image`)
+    if (html.includes('property="og:type"')) fail(`${rel}: halaman 404 sebaiknya tidak memuat og:type`)
+    if (html.includes('name="twitter:card"')) fail(`${rel}: halaman 404 sebaiknya tidak memuat twitter:card`)
+  } else {
+    if (!html.includes('property="og:image:alt"')) fail(`${rel}: og:image:alt hilang`)
+    if (!html.includes('name="twitter:image:alt"')) fail(`${rel}: twitter:image:alt hilang`)
+  }
   if (!/<link rel="stylesheet" href="\/styles\.css\?v=[^"]+"/.test(html)) {
     fail(`${rel}: link stylesheet eksternal /styles.css?v=... hilang`)
   }
@@ -217,12 +227,56 @@ for (const file of htmlFiles(site)) {
   }
 
   if (rel.includes("/docs/")) {
-    const expectedLang = rel.startsWith("en/") ? "en" : "id"
-    if (!html.includes(`hreflang="${expectedLang}"`)) fail(`${rel}: hreflang ${expectedLang} hilang`)
     if (!html.includes('class="gb-shell"')) fail(`${rel}: layout GitBook (.gb-shell) hilang`)
     if (!html.includes("data-clone-nav")) fail(`${rel}: target kloning navigasi mobile (data-clone-nav) hilang`)
     if (html.includes('class="trow"')) fail(`${rel}: masih ada tabel diratakan sebagai <p class="trow">`)
     if (html.includes("<table>")) docTablesCount++
+    const isDocsIndex = /\/docs\/index\.html$/.test(rel)
+    if (!isDocsIndex && !html.includes('property="og:type" content="article"')) {
+      fail(`${rel}: halaman artikel dokumentasi harus og:type="article"`)
+    }
+    if (isDocsIndex && !html.includes('property="og:type" content="website"')) {
+      fail(`${rel}: halaman indeks dokumentasi harus og:type="website"`)
+    }
+  }
+
+  // Pastikan tidak ada hreflang tunggal (self-only) tanpa bahasa pasangan
+  const hreflangMatches = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)"/g)].map((m) => m[1]!)
+  if (hreflangMatches.length > 0 && (!hreflangMatches.includes("id") || !hreflangMatches.includes("en"))) {
+    fail(`${rel}: hreflang tidak lengkap/self-only (${hreflangMatches.join(", ")})`)
+  }
+  if (hreflangMatches.includes("id") && hreflangMatches.includes("en") && !html.includes('property="og:locale:alternate"')) {
+    fail(`${rel}: halaman dwibahasa wajib memiliki og:locale:alternate`)
+  }
+
+  // Validasi JSON-LD pada halaman indexable dan artikel docs
+  const ldMatch = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)
+  if (isIndexable) {
+    if (!ldMatch) {
+      fail(`${rel}: JSON-LD hilang pada halaman indexable`)
+    } else {
+      try {
+        const parsed = JSON.parse(ldMatch[1]!)
+        const types = new Set(
+          (Array.isArray(parsed["@graph"]) ? parsed["@graph"] : []).map((n: any) => n?.["@type"]),
+        )
+        if (rel === "index.html" || rel === "en/index.html") {
+          if (!types.has("Organization") || !types.has("WebSite")) {
+            fail(`${rel}: JSON-LD beranda harus memuat Organization dan WebSite`)
+          }
+        } else if (rel.includes("/docs/")) {
+          if (!types.has("TechArticle") || !types.has("BreadcrumbList")) {
+            fail(`${rel}: JSON-LD docs harus memuat TechArticle dan BreadcrumbList`)
+          }
+        } else if (rel.startsWith("projects/") || rel.startsWith("en/projects/")) {
+          if (!types.has("SoftwareApplication") || !types.has("BreadcrumbList")) {
+            fail(`${rel}: JSON-LD proyek aktif harus memuat SoftwareApplication dan BreadcrumbList`)
+          }
+        }
+      } catch (err) {
+        fail(`${rel}: JSON-LD tidak valid (${(err as Error).message})`)
+      }
+    }
   }
 
   for (const m of html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/g)) {
@@ -230,18 +284,17 @@ for (const file of htmlFiles(site)) {
       fail(`${rel}: tautan eksternal tanpa rel noopener noreferrer: ${m[1]}`)
     }
   }
-  if (rel !== "404.html" && !rel.endsWith("404.html") && !html.includes('content="index,follow"')) {
-    fail(`${rel}: halaman yang dapat diindeks harus menyatakan robots index,follow`)
+  if (!is404 && !html.includes('content="index,follow"') && !html.includes('content="noindex,follow"')) {
+    fail(`${rel}: halaman harus menyatakan robots index,follow atau noindex,follow`)
   }
-  if (rel.includes("404.html") && !html.includes('content="noindex,nofollow"')) fail(`${rel}: halaman 404 harus noindex,nofollow`)
   if (!/href="\/favicon\.ico(\?v=[^"]+)?"/.test(html)) fail(`${rel}: favicon.ico link (versioned) hilang`)
   if (!/href="\/favicon-48x48\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 48x48 link hilang`)
   if (!/href="\/favicon-192x192\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 192x192 link hilang`)
   if (!/href="\/apple-touch-icon\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: apple-touch-icon link (versioned) hilang`)
   if (existsSync(join(site, "og.png")) || existsSync(join(site, "og.jpg")) || existsSync(join(site, "og.jpeg")) || existsSync(join(site, "og.webp"))) {
-    if (rel !== "404.html" && !html.includes('property="og:image:width"')) fail(`${rel}: og:image:width hilang`)
-    if (rel !== "404.html" && !html.includes('property="og:image:height"')) fail(`${rel}: og:image:height hilang`)
-    if (rel !== "404.html" && !html.includes('property="og:image:type"')) fail(`${rel}: og:image:type hilang`)
+    if (!is404 && !html.includes('property="og:image:width"')) fail(`${rel}: og:image:width hilang`)
+    if (!is404 && !html.includes('property="og:image:height"')) fail(`${rel}: og:image:height hilang`)
+    if (!is404 && !html.includes('property="og:image:type"')) fail(`${rel}: og:image:type hilang`)
   }
 
   for (const m of html.matchAll(/(?:href|src)="([^"]*)"/g)) {
@@ -263,9 +316,22 @@ if (docTablesCount === 0) {
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!)
   if (locs.length === 0) fail("sitemap.xml: tidak ada <loc>")
   if (/<lastmod>/.test(xml)) fail("sitemap.xml: <lastmod> build-date membingungkan crawler")
+  if (!xml.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"')) {
+    fail("sitemap.xml: namespace xmlns:xhtml hilang")
+  }
+  if (!xml.includes('<xhtml:link rel="alternate" hreflang="x-default"')) {
+    fail("sitemap.xml: alternatif hreflang x-default hilang")
+  }
   for (const loc of locs) {
     const p = loc.replace("https://minilabs.id", "")
-    if (!targetExists(p || "/")) fail(`sitemap.xml: ${loc} tidak punya halaman`)
+    if (!targetExists(p || "/")) {
+      fail(`sitemap.xml: ${loc} tidak punya halaman`)
+    } else {
+      const htmlPath = join(site, p ? `${p.replace(/^\//, "")}index.html` : "index.html")
+      if (existsSync(htmlPath) && readFileSync(htmlPath, "utf8").includes('content="noindex')) {
+        fail(`sitemap.xml: ${loc} memuat halaman noindex`)
+      }
+    }
   }
 }
 {

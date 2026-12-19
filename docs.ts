@@ -89,6 +89,88 @@ export function cleanDocLabel(s: string): string {
     .trim()
 }
 
+/**
+ * Ekstrak ringkasan teks polos (ideal 110–155 karakter) dari paragraf prosa pertama
+ * markdown untuk meta description dan schema TechArticle.
+ */
+export function extractExcerpt(md: string, maxLen = 155): string {
+  const withoutComments = md.replace(/<!--[\s\S]*?-->/g, "")
+  const lines = withoutComments.split(/\r?\n/)
+  const blocks: string[] = []
+  let cur: string[] = []
+  let inCode = false
+
+  const flush = () => {
+    if (!cur.length) return
+    const text = cleanDocLabel(stripInlineMarkdown(cur.join(" ")))
+      .replace(/\s+/g, " ")
+      .replace(/[:;]+$/, "")
+      .trim()
+    cur = []
+    if (text.length >= 20) blocks.push(text)
+  }
+
+  for (const raw of lines) {
+    const line = raw.trim()
+    if (line.startsWith("```") || line.startsWith("~~~")) {
+      flush()
+      inCode = !inCode
+      continue
+    }
+    if (inCode) continue
+    if (!line) {
+      flush()
+      continue
+    }
+    // Lewati heading, HR, tabel, gambar tunggal, blockquote dekoratif pendek, dan list
+    if (
+      /^#{1,6}\s/.test(line) ||
+      /^(?:-{3,}|\*{3,}|_{3,})$/.test(line) ||
+      /^\|.*\|$/.test(line) ||
+      /^:?-+:?(?:\s*\|\s*:?-+:?)*$/.test(line) ||
+      /^!\[[^\]]*\]\([^)]+\)$/.test(line) ||
+      /^[-*+]\s+/.test(line) ||
+      /^\d+[.)]\s+/.test(line)
+    ) {
+      flush()
+      continue
+    }
+    // Hapus awalan blockquote agar catatan penting tetap bisa dipakai sebagai fallback
+    const cleaned = line.replace(/^>\s?/, "").trim()
+    if (!cleaned) {
+      flush()
+      continue
+    }
+    cur.push(cleaned)
+  }
+  flush()
+
+  if (!blocks.length) return ""
+
+  let combined = ""
+  for (const block of blocks) {
+    if (!combined) {
+      combined = block
+    } else if (combined.length < 110) {
+      combined = `${combined} ${block}`
+    } else {
+      break
+    }
+    if (combined.length >= maxLen) break
+  }
+
+  if (combined.length <= maxLen) return combined
+
+  const slice = combined.slice(0, maxLen)
+  const sentenceMatch = /^([\s\S]*?[.!?])(?:\s|$)/.exec(slice)
+  if (sentenceMatch && sentenceMatch[1]!.length >= 90) {
+    return sentenceMatch[1]!.trim()
+  }
+  const lastSpace = slice.lastIndexOf(" ")
+  const cut = lastSpace >= 60 ? slice.slice(0, lastSpace) : slice
+  return `${cut.replace(/[,:;—–-]+$/, "").trim()}…`
+}
+
 // ── Markdown → HTML ──────────────────────────────────────────────────────
 export interface DocLinkContext {
   slug: string
@@ -585,10 +667,16 @@ export interface DocPage {
   sourcePath: string
   /** Judul grup/kategori dari SUMMARY.md (untuk breadcrumb). */
   sectionTitle: string
+  /** True bila dokumen berada di grup spesifikasi internal / FROZEN. */
+  isInternal?: boolean
   /** Judul ringkas untuk navigasi, `<title>`, dan `<h1>`. */
   title: string
   /** Catatan subjudul bila heading H1 sumber dipotong (mis. changelog di H1). */
   subtitle?: string
+  /** Ringkasan prosa polos untuk meta description dan schema TechArticle. */
+  description?: string
+  /** Tanggal komit git ISO terakhir dari repo sumber (bila tersedia). */
+  lastModified?: string
   /** Daftar heading H2/H3 untuk TOC halaman. */
   headings: DocHeading[]
   /** Navigasi berurutan sesuai SUMMARY.md. */
@@ -599,6 +687,8 @@ export interface DocPage {
 
 export interface DocOverview {
   title: string
+  description?: string
+  lastModified?: string
   html: string
   headings: DocHeading[]
   sourcePath: string
@@ -675,6 +765,31 @@ function ensureRepo(repo: string, cacheDir: string): string {
   return cloneDir
 }
 
+const repoHeadDateCache = new Map<string, string | undefined>()
+
+function getGitLastModified(cloneDir: string, relPath: string): string | undefined {
+  const key = `${cloneDir}::${relPath}`
+  if (repoHeadDateCache.has(key)) return repoHeadDateCache.get(key)
+  try {
+    const res = Bun.spawnSync(["git", "-C", cloneDir, "log", "-1", "--format=%cI", "--", relPath], {
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 5_000,
+    })
+    if (res.exitCode !== 0) {
+      repoHeadDateCache.set(key, undefined)
+      return undefined
+    }
+    const iso = res.stdout.toString().trim()
+    const valid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(iso) ? iso : undefined
+    repoHeadDateCache.set(key, valid)
+    return valid
+  } catch {
+    repoHeadDateCache.set(key, undefined)
+    return undefined
+  }
+}
+
 export async function fetchProjectDocs(opts: {
   repo: string
   slug: string
@@ -704,11 +819,14 @@ export async function fetchProjectDocs(opts: {
     const title = titleLine ? cleanDocLabel(summarizeTitle(titleLine[1]!).short) : CHROME[lang].docsOverviewLabel
     const body = titleLine ? rawReadme.replace(/^#\s+.*(?:\r?\n)?/m, "") : rawReadme
     const rendered = renderMarkdown(body, { slug, repo, dir: "", docsDir, lang })
+    const sourcePath = `${docsDir}/README.md`
     overview = {
       title,
+      description: extractExcerpt(body, 155),
+      lastModified: getGitLastModified(cloneDir, sourcePath),
       html: rendered.html,
       headings: rendered.headings,
-      sourcePath: `${docsDir}/README.md`,
+      sourcePath,
     }
   }
 
@@ -723,11 +841,13 @@ export async function fetchProjectDocs(opts: {
 
   const summaryTitleByName = new Map<string, string>()
   const summarySectionByName = new Map<string, string>()
+  const summaryInternalByName = new Map<string, boolean>()
   for (const sec of rawSections) {
     for (const item of sec.items) {
       if (item.localName) {
         summaryTitleByName.set(item.localName, item.title)
         summarySectionByName.set(item.localName, sec.title)
+        summaryInternalByName.set(item.localName, Boolean(sec.isInternal))
       }
     }
   }
@@ -745,14 +865,18 @@ export async function fetchProjectDocs(opts: {
     const title = summaryLabel ?? cleanDocLabel(summarized.short)
     const subtitle = rawH1.length > 96 ? summarized.subtitle ?? rawH1 : undefined
     const body = titleLine ? raw.replace(/^#\s+.*(?:\r?\n)?/m, "") : raw
+    const sourcePath = `${docsDir}/${rel}`
 
     const rendered = renderMarkdown(body, { slug, repo, dir, docsDir, lang })
     pageMap.set(name, {
       name,
-      sourcePath: `${docsDir}/${rel}`,
+      sourcePath,
       sectionTitle: summarySectionByName.get(name) ?? CHROME[lang].docsOtherSection,
+      isInternal: summaryInternalByName.get(name) ?? false,
       title,
       subtitle,
+      description: extractExcerpt(body, 155),
+      lastModified: getGitLastModified(cloneDir, sourcePath),
       headings: rendered.headings,
       html: rendered.html,
     })

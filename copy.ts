@@ -30,6 +30,7 @@ export interface SiteCopy {
   langLabel: string
   skipLink: string
   heroKicker: string
+  heroLines: [string, string]
   heroSub: string
   heroCtaPrimary: string
   projectsLabel: string
@@ -86,6 +87,9 @@ export interface SiteCopy {
   // Meta & Footer
   homeTitle: string
   homeDesc: string
+  docsTitleSuffix: string
+  docsIndexDescFallback: string
+  docsArticleDescFallback: string
   ogImageAlt: string
   footerProjects: string
   footerDocs: string
@@ -113,7 +117,8 @@ export const CHROME: Record<Lang, SiteCopy> = {
     navLabel: "Navigasi utama",
     langLabel: "Bahasa",
     skipLink: "Lewati ke konten",
-    heroKicker: "Lab perangkat lunak independen",
+    heroKicker: "MiniLabs, lab perangkat lunak terbuka",
+    heroLines: ["Gagasan layak", "untuk dibangun."],
     heroSub:
       "Menguji gagasan menjadi perangkat lunak nyata, lalu mencatat hasilnya secara terbuka.",
     heroCtaPrimary: "Lihat proyek",
@@ -171,9 +176,14 @@ export const CHROME: Record<Lang, SiteCopy> = {
     copiedBtn: "Tersalin",
     copyCommandAria: "Salin perintah",
     copyCodeAria: "Salin kode",
-    homeTitle: "MiniLabs | Proyek dan eksperimen perangkat lunak",
+    homeTitle: "MiniLabs | Lab & Eksperimen Perangkat Lunak Terbuka",
     homeDesc:
-      "MiniLabs membangun perangkat lunak terbuka dari coding agent hingga CMS, lalu mencatat hasilnya secara jujur.",
+      "MiniLabs adalah lab perangkat lunak independen yang membangun alat sumber terbuka dari coding agent MiniCode hingga CMS, lengkap dengan dokumentasi publik.",
+    docsTitleSuffix: "Dokumentasi {name}",
+    docsIndexDescFallback:
+      "Dokumentasi resmi {name}: panduan instalasi, penggunaan CLI dan TUI, konfigurasi provider, keamanan, sandbox, serta peta arsitektur proyek.",
+    docsArticleDescFallback:
+      "Panduan {title} pada bagian {section} di dokumentasi resmi {name} dari MiniLabs.",
     ogImageAlt: "MiniLabs: Exploring ideas. Engineering possibilities.",
     footerProjects: "Proyek",
     footerDocs: "Dokumentasi",
@@ -197,7 +207,8 @@ export const CHROME: Record<Lang, SiteCopy> = {
     navLabel: "Main navigation",
     langLabel: "Language",
     skipLink: "Skip to content",
-    heroKicker: "Independent software lab",
+    heroKicker: "MiniLabs, open software lab",
+    heroLines: ["Ideas are meant", "to be built."],
     heroSub:
       "Turning ideas into working software, then documenting every outcome in the open.",
     heroCtaPrimary: "Explore projects",
@@ -255,9 +266,14 @@ export const CHROME: Record<Lang, SiteCopy> = {
     copiedBtn: "Copied",
     copyCommandAria: "Copy command",
     copyCodeAria: "Copy code",
-    homeTitle: "MiniLabs | Software projects and experiments",
+    homeTitle: "MiniLabs | Open Software Lab & Experiments",
     homeDesc:
-      "MiniLabs builds open software projects from coding agents to a CMS, and records outcomes in the open.",
+      "MiniLabs is an independent software lab building open source tools from the MiniCode coding agent to a static CMS, with transparent engineering documentation.",
+    docsTitleSuffix: "{name} Documentation",
+    docsIndexDescFallback:
+      "Official {name} documentation covering installation, CLI and TUI workflows, provider setup, security, sandboxing, and project architecture.",
+    docsArticleDescFallback:
+      "{title} guide in the {section} section of the official {name} documentation by MiniLabs.",
     ogImageAlt: "MiniLabs: Exploring ideas. Engineering possibilities.",
     footerProjects: "Projects",
     footerDocs: "Docs",

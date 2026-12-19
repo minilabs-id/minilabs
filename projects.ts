@@ -30,6 +30,10 @@ export interface ProjectFacts {
 export interface ProjectL10n {
   tagline: string
   overview: string
+  seoTitle?: string
+  seoDescription?: string
+  docsSeoTitle?: string
+  docsSeoDescription?: string
   highlights?: string[]
   installIntro?: string
   install?: InstallStep[]
@@ -104,6 +108,12 @@ export const PROJECTS: Project[] = [
           "Coding agent sumber terbuka untuk terminal dan Desktop, di atas kernel MiniCore dengan izin berlapis.",
         overview:
           "Sesi interaktif memakai TUI layar penuh dengan daemon lokal, sementara eksekusi langsung dan CI menulis ke scrollback atau stream JSONL dengan akses berkas tetap terbatas di dalam workspace.",
+        seoTitle: "MiniCode: Coding Agent Terminal & Desktop | MiniLabs",
+        seoDescription:
+          "Pasang MiniCode, coding agent sumber terbuka berbasis Bun untuk terminal, TUI, dan Desktop (Windows & Linux) dengan izin berlapis, MCP, LSP, dan sandbox.",
+        docsSeoTitle: "Dokumentasi MiniCode: CLI, TUI & Desktop | MiniLabs",
+        docsSeoDescription:
+          "Panduan lengkap MiniCode: instalasi CLI dan Desktop, mode CLI, TUI layar penuh, konfigurasi provider, MCP, LSP, izin berlapis, sandbox, dan arsitektur.",
         highlights: [
           "Membatasi edit berkas di workspace lewat path jail, WorkMode (DISCUSS/BUILD), dan konfirmasi izin berlapis",
           "Mengisolasi eksekusi dengan bubblewrap di Linux, seatbelt di macOS, daftar izin di Windows, atau Docker (--sandbox docker)",
@@ -160,6 +170,12 @@ export const PROJECTS: Project[] = [
           "Open source coding agent for terminal and Desktop, built on MiniCore with layered permissions.",
         overview:
           "Interactive sessions open a fullscreen TUI backed by a local daemon, while headless and CI runs write to scrollback or JSONL with file access confined to the workspace.",
+        seoTitle: "MiniCode: Terminal & Desktop Coding Agent | MiniLabs",
+        seoDescription:
+          "Install MiniCode, an open source Bun coding agent for terminal, TUI, and Desktop (Windows & Linux) with layered permissions, MCP, LSP, and sandboxing.",
+        docsSeoTitle: "MiniCode Documentation: CLI, TUI & Desktop | MiniLabs",
+        docsSeoDescription:
+          "Official MiniCode documentation covering CLI and Desktop installation, headless CI runs, fullscreen TUI, providers, MCP, LSP, sandboxing, and architecture.",
         highlights: [
           "Jails file edits to the workspace via path boundaries, WorkMode (DISCUSS/BUILD), and permission prompts",
           "Isolates shell commands using Linux bubblewrap, macOS seatbelt, Windows allowlist, or Docker (--sandbox docker)",
@@ -222,11 +238,17 @@ export const PROJECTS: Project[] = [
         tagline: "Alat uji keamanan yang hanya berjalan pada target berizin.",
         overview:
           "Fokus utama proyek ini adalah memetakan alur pengujian keamanan berizin agar verifikasi kerentanan tetap terkendali sesuai kontrak ruang lingkup serta jejak auditnya.",
+        seoTitle: "MiniBug: Uji Keamanan Terbatas Izin | MiniLabs",
+        seoDescription:
+          "Rencana proyek MiniBug dari MiniLabs: alat pengujian keamanan yang terkendali pada target berizin, dilengkapi verifikasi ruang lingkup dan jejak audit.",
       },
       en: {
         tagline: "Security testing tool scoped strictly to approved targets.",
         overview:
           "Current scoping focuses on how authorized security checks verify scope boundaries, capture reproducible evidence, and leave a clear audit trail.",
+        seoTitle: "MiniBug: Authorized Security Testing | MiniLabs",
+        seoDescription:
+          "Planned MiniBug project by MiniLabs: a security testing tool scoped strictly to authorized targets with verifiable boundaries and audit trails.",
       },
     },
   },
@@ -239,11 +261,17 @@ export const PROJECTS: Project[] = [
         tagline: "Asisten riset dan otomasi tugas berulang secara lokal.",
         overview:
           "Riset awal memetakan alur penjadwalan tugas berulang dan penyimpanan konteks lokal tanpa bergantung pada layanan awan eksternal.",
+        seoTitle: "MiniBot: Asisten Riset & Otomasi Lokal | MiniLabs",
+        seoDescription:
+          "Rencana proyek MiniBot dari MiniLabs: asisten riset dan otomasi tugas berulang secara lokal tanpa ketergantungan pada layanan awan eksternal.",
       },
       en: {
         tagline: "Assistant for research and repetitive task automation.",
         overview:
           "Early scoping maps how recurring task schedules, research notes, and local state stay private on your machine without external cloud sync.",
+        seoTitle: "MiniBot: Local Research & Task Assistant | MiniLabs",
+        seoDescription:
+          "Planned MiniBot project by MiniLabs: a local assistant for research workflows and recurring task automation without external cloud sync.",
       },
     },
   },
@@ -256,11 +284,17 @@ export const PROJECTS: Project[] = [
         tagline: "CMS statis ringan untuk menulis dan menerbitkan karya.",
         overview:
           "Perancangan awal menilai format konten datar, antarmuka penyuntingan ringan, dan proses publikasi statis yang cepat untuk situs kecil hingga menengah.",
+        seoTitle: "MiniWord: CMS Statis Ringan & Cepat | MiniLabs",
+        seoDescription:
+          "Rencana proyek MiniWord dari MiniLabs: CMS statis ringan berbasis berkas datar dengan editor fokus dan alur publikasi cepat untuk web kecil menengah.",
       },
       en: {
         tagline: "Lightweight static CMS for writing and publishing.",
         overview:
           "Initial design evaluates flat content formats, a distraction free editor, and static publishing pipelines suited for small and mid sized sites.",
+        seoTitle: "MiniWord: Lightweight Static CMS | MiniLabs",
+        seoDescription:
+          "Planned MiniWord project by MiniLabs: a lightweight flat-file static CMS with a focused editor and fast publishing pipeline for small to mid-sized sites.",
       },
     },
   },

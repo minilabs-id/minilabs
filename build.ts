@@ -80,8 +80,7 @@ const appJsUrl = `/app.js?v=${sha10(jsCoreContent)}`
 const jsHeroContent = await minifyJs(join(root, "hero.js"))
 const heroJsUrl = `/hero.js?v=${sha10(jsHeroContent)}`
 
-// Identitas brand (Bahasa Inggris, sama di semua locale).
-const HERO_LINES = ["Ideas are meant", "to be built."]
+// Identitas brand (tagline footer sama di semua locale; baris hero terlokalisasi di copy.ts).
 const FOOTER_TAGLINE = "Exploring ideas. Engineering possibilities."
 const ORG = "https://github.com/minilabs-id"
 const LOGO_GRID = parseLogoGrid()
@@ -222,6 +221,43 @@ function renderFactsInline(p: Project): string {
     .join('<span class="meta-sep" aria-hidden="true">·</span>')}</div>`
 }
 
+type RobotsDirective = "index,follow" | "noindex,follow" | "noindex,nofollow"
+
+interface SitemapEntry {
+  loc: string
+  bilingualRel?: string
+}
+
+function buildBreadcrumbLd(items: Array<{ name: string; item?: string }>): Record<string, unknown> {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((entry, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: entry.name,
+      ...(entry.item ? { item: entry.item } : {}),
+    })),
+  }
+}
+
+function buildDocPageTitle(d: DocPage, p: Project, lang: Lang): string {
+  const t = CHROME[lang]
+  const suffix = t.docsTitleSuffix.replace("{name}", p.name)
+  const candidateWithSection = `${d.title}: ${d.sectionTitle} | ${suffix}`
+  const includeSection =
+    !d.isInternal &&
+    d.title.length < 18 &&
+    !d.title.includes(":") &&
+    !d.sectionTitle.toLowerCase().includes(p.name.toLowerCase()) &&
+    candidateWithSection.length <= 62
+  return includeSection ? candidateWithSection : `${d.title} | ${suffix}`
+}
+
+function pickDocDescription(rawExcerpt: string | undefined, fallback: string): string {
+  const clean = rawExcerpt?.trim() ?? ""
+  return clean.length >= 70 ? clean : fallback
+}
+
 // ── Chrome halaman ──────────────────────────────────────────────────────
 function layout(opts: {
   lang: Lang
@@ -233,7 +269,10 @@ function layout(opts: {
   includeHeroJs?: boolean
   isSite?: boolean
   langHrefOverride?: Partial<Record<Lang, string>>
-  noindex?: boolean
+  robots?: RobotsDirective
+  ogType?: "website" | "article"
+  isErrorPage?: boolean
+  jsonLdGraph?: Array<Record<string, unknown>>
 }): string {
   const {
     lang,
@@ -245,32 +284,38 @@ function layout(opts: {
     includeHeroJs = false,
     isSite = false,
     langHrefOverride,
-    noindex = false,
+    robots = "index,follow",
+    ogType = "website",
+    isErrorPage = false,
+    jsonLdGraph,
   } = opts
+  const isNoindex = robots.startsWith("noindex")
   const canon = `${base}${href(lang, rel)}`
   const alts = isSite
     ? LANGS.map(
         (L) =>
           `<link rel="alternate" hreflang="${L.code}" href="${base}${href(L.code, rel)}" />`,
       ).join("\n") + `\n<link rel="alternate" hreflang="x-default" href="${base}${href("id", rel)}" />`
-    : rel.includes("/docs/")
-      ? `<link rel="alternate" hreflang="${lang}" href="${canon}" />\n<link rel="alternate" hreflang="x-default" href="${canon}" />`
-      : ""
+    : ""
   const htmlLang = LANGS.find((L) => L.code === lang)?.htmlLang ?? "id"
+  const ogLocale = htmlLang === "en" ? "en_US" : "id_ID"
+  const ogLocaleAlt = htmlLang === "en" ? "id_ID" : "en_US"
   const t = CHROME[lang]
   const showLang = isSite || Boolean(langHrefOverride)
 
-  // JSON-LD hanya di beranda (WebSite + Organization dengan logo PNG raster untuk Google Search).
-  const jsonLd =
-    rel === ""
-      ? `<script type="application/ld+json">${JSON.stringify({
-          "@context": "https://schema.org",
-          "@graph": [
+  // JSON-LD: WebSite + Organization di beranda, atau @graph khusus per halaman (SoftwareApplication / TechArticle / BreadcrumbList).
+  const graph =
+    jsonLdGraph && jsonLdGraph.length > 0
+      ? jsonLdGraph
+      : rel === ""
+        ? [
             {
               "@type": "Organization",
               "@id": `${base}/#org`,
               name: "MiniLabs",
               url: `${base}/`,
+              description: t.homeDesc,
+              sameAs: [ORG],
               logo: {
                 "@type": "ImageObject",
                 url: `${base}/favicon-192x192.png`,
@@ -281,15 +326,40 @@ function layout(opts: {
             {
               "@type": "WebSite",
               "@id": `${base}/#website`,
-              url: `${canon}`,
+              url: canon,
               name: "MiniLabs",
               description: t.homeDesc,
               inLanguage: htmlLang === "en" ? "en" : "id",
               publisher: { "@id": `${base}/#org` },
             },
-          ],
+          ]
+        : []
+
+  const jsonLd =
+    graph.length > 0
+      ? `<script type="application/ld+json">${JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": graph,
         }).replace(/</g, "\\u003c")}</script>`
       : ""
+
+  const socialMeta = isErrorPage
+    ? `<meta property="og:site_name" content="MiniLabs" />
+<meta property="og:locale" content="${ogLocale}" />
+<meta property="og:title" content="${escAttr(title)}" />
+<meta property="og:description" content="${escAttr(desc)}" />`
+    : `<meta property="og:type" content="${ogType}" />
+<meta property="og:site_name" content="MiniLabs" />
+<meta property="og:locale" content="${ogLocale}" />
+${isSite ? `<meta property="og:locale:alternate" content="${ogLocaleAlt}" />\n` : ""}<meta property="og:title" content="${escAttr(title)}" />
+<meta property="og:description" content="${escAttr(desc)}" />
+${isNoindex ? "" : `<meta property="og:url" content="${canon}" />\n`}<meta property="og:image" content="${ogImage}" />
+<meta property="og:image:alt" content="${escAttr(t.ogImageAlt)}" />
+${ogMeta.type ? `<meta property="og:image:type" content="${ogMeta.type}" />\n` : ""}${ogMeta.width ? `<meta property="og:image:width" content="${ogMeta.width}" />\n` : ""}${ogMeta.height ? `<meta property="og:image:height" content="${ogMeta.height}" />\n` : ""}<meta name="twitter:card" content="${ogFile ? "summary_large_image" : "summary"}" />
+<meta name="twitter:title" content="${escAttr(title)}" />
+<meta name="twitter:description" content="${escAttr(desc)}" />
+<meta name="twitter:image" content="${ogImage}" />
+<meta name="twitter:image:alt" content="${escAttr(t.ogImageAlt)}" />`
 
   return `<!DOCTYPE html>
 <html lang="${htmlLang}">
@@ -298,22 +368,10 @@ function layout(opts: {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escAttr(title)}</title>
 <meta name="description" content="${escAttr(desc)}" />
-<meta name="robots" content="${noindex ? "noindex,nofollow" : "index,follow"}" />
-${noindex ? "" : `<link rel="canonical" href="${canon}" />\n`}${alts}
-<link rel="ard" href="${ARD_PATH}" />
+<meta name="robots" content="${robots}" />
+${isNoindex ? "" : `<link rel="canonical" href="${canon}" />\n`}${alts ? `${alts}\n` : ""}<link rel="ard" href="${ARD_PATH}" />
 <link rel="ai-catalog" href="${AI_CATALOG_PATH}" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="MiniLabs" />
-<meta property="og:locale" content="${htmlLang === "en" ? "en_US" : "id_ID"}" />
-<meta property="og:title" content="${escAttr(title)}" />
-<meta property="og:description" content="${escAttr(desc)}" />
-${noindex ? "" : `<meta property="og:url" content="${canon}" />\n`}<meta property="og:image" content="${ogImage}" />
-<meta property="og:image:alt" content="${escAttr(t.ogImageAlt)}" />
-${ogMeta.type ? `<meta property="og:image:type" content="${ogMeta.type}" />\n` : ""}${ogMeta.width ? `<meta property="og:image:width" content="${ogMeta.width}" />\n` : ""}${ogMeta.height ? `<meta property="og:image:height" content="${ogMeta.height}" />\n` : ""}<meta name="twitter:card" content="${ogFile ? "summary_large_image" : "summary"}" />
-<meta name="twitter:title" content="${escAttr(title)}" />
-<meta name="twitter:description" content="${escAttr(desc)}" />
-<meta name="twitter:image" content="${ogImage}" />
-<meta name="twitter:image:alt" content="${escAttr(t.ogImageAlt)}" />
+${socialMeta}
 <meta name="theme-color" content="#f6f5f0" />
 <link rel="icon" href="${iconIcoUrl}" sizes="any" />
 <link rel="icon" type="image/png" sizes="48x48" href="${icon48Url}" />
@@ -748,7 +806,7 @@ function renderGitBookShell(opts: {
   </div>`
 }
 
-const urls: string[] = []
+const sitemapEntries: SitemapEntry[] = []
 const docLinksByLang: Record<Lang, string[]> = { id: [], en: [] }
 
 // ── 3. Beranda (Hub) + Halaman Detail Proyek (id + en) ──────────────────
@@ -756,12 +814,11 @@ for (const L of LANGS) {
   const lang = L.code
   const t = CHROME[lang]
   const home = homeUrl(lang)
-  const heroTitleLang = lang === "id" ? ' lang="en"' : ""
 
   const activeProjects = PROJECTS.filter((p) => p.status !== "planned")
   const plannedProjects = PROJECTS.filter((p) => p.status === "planned")
 
-  const heroReveal = renderTextReveal(HERO_LINES, { staggerMs: 45, durationMs: 620 })
+  const heroReveal = renderTextReveal(t.heroLines, { staggerMs: 45, durationMs: 620 })
 
   const U = 40
   const activeCells = LOGO_GRID.cells.filter((cell) => cell.active)
@@ -829,7 +886,7 @@ for (const L of LANGS) {
     <div class="hero__inner ui-gb-content">
       <div class="hero__copy">
         <p class="hero__kicker">${esc(t.heroKicker)}</p>
-        <h1 class="hero-title ui-trv"${heroTitleLang} data-hero-reveal style="${escAttr(heroReveal.styleAttr)}">${heroReveal.html}</h1>
+        <h1 class="hero-title ui-trv" data-hero-reveal style="${escAttr(heroReveal.styleAttr)}">${heroReveal.html}</h1>
         <p class="hero-sub">${esc(t.heroSub)}</p>
         <div class="hero__cta">
           <a class="btn" href="#${escAttr(t.anchorProjects)}"><span>${esc(t.heroCtaPrimary)}</span>${bi("arrow-down")}</a>
@@ -884,7 +941,7 @@ for (const L of LANGS) {
       isSite: true,
     }),
   )
-  urls.push(`${base}${href(lang, "")}`)
+  sitemapEntries.push({ loc: `${base}${href(lang, "")}`, bilingualRel: "" })
 
   // Detail per proyek (aktif & direncanakan)
   for (const [index, p] of PROJECTS.entries()) {
@@ -936,19 +993,56 @@ for (const L of LANGS) {
       ${detailSections(p, lang)}
     </article>`
 
+    const projectTitle = c.seoTitle ?? `${p.name} | MiniLabs`
+    const projectDesc = c.seoDescription ?? c.tagline
+    const projectCanon = `${base}${href(lang, rel)}`
+    const projectLd: Array<Record<string, unknown>> = isPlanned
+      ? []
+      : [
+          {
+            "@type": "SoftwareApplication",
+            name: p.name,
+            description: projectDesc,
+            url: projectCanon,
+            inLanguage: lang,
+            applicationCategory: "DeveloperApplication",
+            operatingSystem: "Windows, Linux, macOS",
+            isAccessibleForFree: true,
+            offers: {
+              "@type": "Offer",
+              price: "0",
+              priceCurrency: "USD",
+            },
+            ...(p.facts?.runtime ? { softwareRequirements: p.facts.runtime } : {}),
+            ...(p.facts?.license === "MIT" ? { license: "https://opensource.org/licenses/MIT" } : {}),
+            ...(p.repo ? { codeRepository: `https://github.com/${p.repo}` } : {}),
+            author: { "@id": `${base}/#org` },
+            publisher: { "@id": `${base}/#org` },
+          },
+          buildBreadcrumbLd([
+            { name: t.breadcrumbHome, item: `${base}${home}` },
+            { name: t.navProjects, item: `${base}${home}#${t.anchorProjects}` },
+            { name: p.name, item: projectCanon },
+          ]),
+        ]
+
     write(
       `${prefix(lang)}${rel}index.html`,
       layout({
         lang,
         rel,
-        title: `${p.name} | MiniLabs`,
-        desc: c.tagline,
+        title: projectTitle,
+        desc: projectDesc,
         body: detailBody,
         routeCss: cssProject.url,
         isSite: true,
+        robots: isPlanned ? "noindex,follow" : "index,follow",
+        jsonLdGraph: projectLd,
       }),
     )
-    urls.push(`${base}${href(lang, rel)}`)
+    if (!isPlanned) {
+      sitemapEntries.push({ loc: projectCanon, bilingualRel: rel })
+    }
   }
 }
 
@@ -989,25 +1083,55 @@ for (const p of PROJECTS) {
       next: firstPage ? { href: `/${docsRel}${firstPage.name}/`, title: firstPage.title } : undefined,
     })
 
+    const projectContent = p.content[lang]
+    const docsIndexTitle = projectContent.docsSeoTitle ?? `${p.name}: ${t.docsIndexTitle} | MiniLabs`
+    const docsIndexFallback =
+      projectContent.docsSeoDescription ?? t.docsIndexDescFallback.replace("{name}", p.name)
+    const docsIndexDesc = pickDocDescription(col.overview?.description, docsIndexFallback)
+    const docsIndexCanon = `${base}/${docsRel}`
+    const docsIndexLd: Array<Record<string, unknown>> = [
+      {
+        "@type": "TechArticle",
+        headline: col.overview?.title ?? `${p.name}: ${t.docsIndexTitle}`,
+        description: docsIndexDesc,
+        url: docsIndexCanon,
+        inLanguage: lang,
+        ...(col.overview?.lastModified ? { dateModified: col.overview.lastModified } : {}),
+        isPartOf: { "@id": `${base}/#website` },
+        author: { "@id": `${base}/#org` },
+        publisher: { "@id": `${base}/#org` },
+      },
+      buildBreadcrumbLd([
+        { name: t.breadcrumbHome, item: `${base}${homeUrl(lang)}` },
+        { name: p.name, item: `${base}${projectHref}` },
+        { name: t.docsIndexTitle, item: docsIndexCanon },
+      ]),
+    ]
+
     write(
       `${docsRel}index.html`,
       layout({
         lang,
         rel: docsPath,
-        title: `${p.name}: ${t.docsIndexTitle}`,
-        desc: `${t.docsIndexTitle} ${p.name}.`,
+        title: docsIndexTitle,
+        desc: docsIndexDesc,
         body: overviewBody,
         routeCss: cssDocs.url,
         isSite: hasOtherDocsIndex,
+        jsonLdGraph: docsIndexLd,
       }),
     )
-    urls.push(`${base}/${docsRel}`)
+    sitemapEntries.push({
+      loc: docsIndexCanon,
+      bilingualRel: hasOtherDocsIndex ? docsPath : undefined,
+    })
 
     // Halaman Artikel Dokumentasi
     for (let idx = 0; idx < col.pages.length; idx++) {
       const d: DocPage = col.pages[idx]!
       const rel = `${docsRel}${d.name}/`
       const docPath = `${docsPath}${d.name}/`
+      const isInternalDoc = Boolean(d.isInternal)
       const hasOtherLanguagePage = Boolean(otherCol?.pages.some((page) => page.name === d.name))
       const langHrefOverride: Partial<Record<Lang, string>> | undefined =
         !hasOtherLanguagePage && hasOtherDocsIndex
@@ -1044,21 +1168,57 @@ for (const p of PROJECTS) {
         next: nextLink,
       })
 
+      const docTitle = buildDocPageTitle(d, p, lang)
+      const docDescFallback = t.docsArticleDescFallback
+        .replace("{title}", d.title)
+        .replace("{section}", d.sectionTitle)
+        .replace("{name}", p.name)
+      const docDesc = pickDocDescription(d.description, docDescFallback)
+      const docCanon = `${base}/${rel}`
+      const docLd: Array<Record<string, unknown>> = [
+        {
+          "@type": "TechArticle",
+          headline: d.title,
+          description: docDesc,
+          url: docCanon,
+          inLanguage: lang,
+          articleSection: d.sectionTitle,
+          ...(d.lastModified ? { dateModified: d.lastModified } : {}),
+          isPartOf: { "@id": `${base}/#website` },
+          author: { "@id": `${base}/#org` },
+          publisher: { "@id": `${base}/#org` },
+        },
+        buildBreadcrumbLd([
+          { name: t.breadcrumbHome, item: `${base}${homeUrl(lang)}` },
+          { name: p.name, item: `${base}${projectHref}` },
+          { name: t.docsIndexTitle, item: docsIndexCanon },
+          { name: d.title, item: docCanon },
+        ]),
+      ]
+
       write(
         `${rel}index.html`,
         layout({
           lang,
           rel: docPath,
-          title: `${d.title} | ${p.name}`,
-          desc: `${t.docsIndexTitle} ${p.name}: ${d.title}.`,
+          title: docTitle,
+          desc: docDesc,
           body: docBody,
           routeCss: cssDocs.url,
           isSite: hasOtherLanguagePage,
           langHrefOverride,
+          robots: isInternalDoc ? "noindex,follow" : "index,follow",
+          ogType: "article",
+          jsonLdGraph: docLd,
         }),
       )
-      urls.push(`${base}/${rel}`)
-      docLinksByLang[lang].push(`- [${p.name}: ${d.title}](${base}/${rel})`)
+      if (!isInternalDoc) {
+        sitemapEntries.push({
+          loc: docCanon,
+          bilingualRel: hasOtherLanguagePage ? docPath : undefined,
+        })
+      }
+      docLinksByLang[lang].push(`- [${p.name}: ${d.title}](${docCanon})`)
     }
   }
 }
@@ -1114,7 +1274,8 @@ write(AI_CATALOG_PATH.replace(/^\//, ""), buildAiCatalogManifest())
       title: tid.notFoundTitle,
       desc: tid.notFoundBody,
       body,
-      noindex: true,
+      robots: "noindex,nofollow",
+      isErrorPage: true,
       langHrefOverride: { id: "/", en: "/en/" },
     }),
   )
@@ -1123,8 +1284,20 @@ write(AI_CATALOG_PATH.replace(/^\//, ""), buildAiCatalogManifest())
 // ── 7. sitemap + robots + llms ──────────────────────────────────────────
 write(
   "sitemap.xml",
-  `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
-    urls.map((u) => `<url><loc>${u}</loc></url>`).join("") +
+  `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` +
+    sitemapEntries
+      .map((entry) => {
+        const links =
+          entry.bilingualRel !== undefined
+            ? LANGS.map(
+                (L) =>
+                  `<xhtml:link rel="alternate" hreflang="${L.code}" href="${base}${href(L.code, entry.bilingualRel!)}" />`,
+              ).join("") +
+              `<xhtml:link rel="alternate" hreflang="x-default" href="${base}${href("id", entry.bilingualRel)}" />`
+            : ""
+        return `<url><loc>${entry.loc}</loc>${links}</url>`
+      })
+      .join("") +
     `</urlset>`,
 )
 write(
@@ -1189,5 +1362,5 @@ try {
 }
 
 console.log(
-  `[minilabs-build] ${urls.length} halaman + ${entryCount()} entri ARD (${agentCardCount} agent-card) -> site/`,
+  `[minilabs-build] ${sitemapEntries.length} URL sitemap + ${entryCount()} entri ARD (${agentCardCount} agent-card) -> site/`,
 )

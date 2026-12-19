@@ -1,6 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { parseSummary, renderMarkdown, resolveDocLink, selectTocHeadings, summarizeTitle } from "./docs.ts"
+import {
+  extractExcerpt,
+  parseSummary,
+  renderMarkdown,
+  resolveDocLink,
+  selectTocHeadings,
+  summarizeTitle,
+} from "./docs.ts"
 import { minifyCss, minifyJs } from "./minify.ts"
 import { buildAgentCard } from "./catalog.ts"
 import { PROJECTS } from "./projects.ts"
@@ -149,6 +156,40 @@ test("parseSummary reads grouped sections, detects internal specs, and resolves 
   assert.equal(sections[1]!.isInternal, true)
   assert.equal(sections[1]!.items[0]!.href, "/projects/minicode/docs/TERMINAL_CONTRACT/")
   assert.equal(sections[1]!.items[0]!.badge, "ID")
+})
+
+test("extractExcerpt strips headings, code blocks, tables, and inline markdown into concise summaries", () => {
+  const md = [
+    "# Config & Provider",
+    "<!-- internal comment -->",
+    "| Key | Value |",
+    "| --- | --- |",
+    "| a | b |",
+    "```json",
+    '{ "ignored": true }',
+    "```",
+    "Di mana pengaturan **MiniCode** disimpan di workspace Anda.",
+    "",
+    "Gunakan berkas `.minicode/config.json` untuk menambahkan [provider](providers.md), server MCP, dan opsi sandbox lokal.",
+  ].join("\n")
+
+  const excerpt = extractExcerpt(md, 155)
+  assert.ok(!excerpt.includes("ignored"))
+  assert.ok(!excerpt.includes("internal comment"))
+  assert.ok(!excerpt.includes("|"))
+  assert.ok(!excerpt.includes("**"))
+  assert.ok(!excerpt.includes("[provider]"))
+  assert.ok(excerpt.startsWith("Di mana pengaturan MiniCode disimpan di workspace Anda."))
+  assert.ok(excerpt.length >= 100 && excerpt.length <= 156)
+
+  const longMd =
+    "Ini adalah kalimat pembuka yang menjelaskan arsitektur proyek secara ringkas. " +
+    "Bagian kedua ini menambahkan detail tambahan mengenai alur eksekusi, batas izin, dan cara pengujian yang sangat panjang sehingga melebihi batas karakter meta description."
+  const capped = extractExcerpt(longMd, 155)
+  assert.ok(capped.length <= 156)
+  assert.ok(!capped.endsWith(" "))
+
+  assert.equal(extractExcerpt("# Judul saja\n```sh\necho hi\n```"), "")
 })
 
 test("minifyCss strips comments and preserves media queries, strings, and calc spacing", () => {
