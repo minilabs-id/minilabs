@@ -205,6 +205,13 @@ test("minifyCss strips comments and preserves media queries, strings, and calc s
   assert.ok(min.includes("and (max-width:1000px)"))
   assert.ok(min.includes("calc(100% - 2rem)"))
   assert.ok(min.includes('content:"a : b"'))
+
+  const notCss = minifyCss(
+    ":focus:not(:focus-visible) { outline: none; } .hero:not([data-shown]) .x { opacity: 0; } @media not(color) { .a { color: red; } }",
+  )
+  assert.ok(notCss.includes(":focus:not(:focus-visible)"))
+  assert.ok(notCss.includes(".hero:not([data-shown]) .x"))
+  assert.ok(notCss.includes("not (color)"))
 })
 
 test("minifyJs produces compact valid client bundles for app.js and hero.js", async () => {

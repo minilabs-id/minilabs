@@ -14,8 +14,9 @@ export function minifyCss(css: string): string {
     .replace(/\s+/g, " ")
     .replace(/\s*([{}:;,>~])\s*/g, "$1")
     .replace(/;}/g, "}")
-    // Kembalikan spasi sebelum '(' pada @media / and (...) / not (...)
-    .replace(/\b(and|or|not)\(/gi, "$1 (")
+    // Kembalikan spasi sebelum '(' pada @media / and (...) / not (...),
+    // tanpa menyentuh pseudo-class seperti :not(...) atau :is(...).
+    .replace(/(?<!:)\b(and|or|not)\(/gi, "$1 (")
     .trim()
 
   // 3. Kembalikan literal string yang dilindungi
