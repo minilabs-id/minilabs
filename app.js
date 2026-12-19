@@ -493,9 +493,18 @@
       sheetFab.classList.toggle("is-visible", show);
     }
 
+    var fabRaf = 0;
+    function scheduleFabVisibility() {
+      if (fabRaf) return;
+      fabRaf = requestAnimationFrame(function () {
+        fabRaf = 0;
+        updateFabVisibility();
+      });
+    }
+
     updateFabVisibility();
-    window.addEventListener("scroll", updateFabVisibility, { passive: true });
-    window.addEventListener("resize", updateFabVisibility, { passive: true });
+    window.addEventListener("scroll", scheduleFabVisibility, { passive: true });
+    window.addEventListener("resize", scheduleFabVisibility, { passive: true });
   }
 
   // 4. Penanda heading aktif pada TOC kanan GitBook (desktop) + pastikan link aktif sidebar terlihat

@@ -769,25 +769,26 @@ function ensureRepo(repo: string, cacheDir: string): string {
 
 const repoHeadDateCache = new Map<string, string | undefined>()
 
-function getGitLastModified(cloneDir: string, relPath: string): string | undefined {
-  const key = `${cloneDir}::${relPath}`
-  if (repoHeadDateCache.has(key)) return repoHeadDateCache.get(key)
+// Klon docs memakai `--depth 1`, jadi seluruh berkas di repo hanya punya satu
+// commit (HEAD). Cukup satu kali spawn git per repo, bukan sekali per halaman.
+function getGitLastModified(cloneDir: string): string | undefined {
+  if (repoHeadDateCache.has(cloneDir)) return repoHeadDateCache.get(cloneDir)
   try {
-    const res = Bun.spawnSync(["git", "-C", cloneDir, "log", "-1", "--format=%cI", "--", relPath], {
+    const res = Bun.spawnSync(["git", "-C", cloneDir, "log", "-1", "--format=%cI"], {
       stdout: "pipe",
       stderr: "pipe",
       timeout: 5_000,
     })
     if (res.exitCode !== 0) {
-      repoHeadDateCache.set(key, undefined)
+      repoHeadDateCache.set(cloneDir, undefined)
       return undefined
     }
     const iso = res.stdout.toString().trim()
     const valid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(iso) ? iso : undefined
-    repoHeadDateCache.set(key, valid)
+    repoHeadDateCache.set(cloneDir, valid)
     return valid
   } catch {
-    repoHeadDateCache.set(key, undefined)
+    repoHeadDateCache.set(cloneDir, undefined)
     return undefined
   }
 }
@@ -825,7 +826,7 @@ export async function fetchProjectDocs(opts: {
     overview = {
       title,
       description: extractExcerpt(body, 155),
-      lastModified: getGitLastModified(cloneDir, sourcePath),
+      lastModified: getGitLastModified(cloneDir),
       html: rendered.html,
       headings: rendered.headings,
       sourcePath,
@@ -878,7 +879,7 @@ export async function fetchProjectDocs(opts: {
       title,
       subtitle,
       description: extractExcerpt(body, 155),
-      lastModified: getGitLastModified(cloneDir, sourcePath),
+      lastModified: getGitLastModified(cloneDir),
       headings: rendered.headings,
       html: rendered.html,
     })

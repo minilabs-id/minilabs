@@ -45,7 +45,7 @@ if ((await runBuild()) !== 0) {
 const sitePrefix = site.endsWith(sep) ? site : site + sep
 
 // Hanya berkas sumber situs yang memicu rebuild (abaikan semua dotdir, site/, tes, dll.)
-const WATCHED_SOURCE = /^(?:build|catalog|copy|docs|minify|projects)\.ts$|^(?:app|hero)\.js$|^(?:styles|home|project|docs)\.css$|^logo\.svg$|^CNAME$|^og\.(?:png|jpe?g|webp)$|^favicon.*$|^apple-touch-icon\.png$|^fonts[\\/]/
+const WATCHED_SOURCE = /^(?:build|catalog|copy|docs|icons|logo-grid|minify|motion|projects)\.ts$|^(?:app|hero)\.js$|^(?:styles|home|project|docs)\.css$|^logo\.svg$|^CNAME$|^og\.(?:png|jpe?g|webp)$|^favicon.*$|^apple-touch-icon\.png$|^fonts[\\/]/
 
 const server = Bun.serve({
   port,

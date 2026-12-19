@@ -32,6 +32,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.3
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Run unit tests
+        run: bun test docs.test.ts
       # Cache klon docs agar build tidak selalu fetch dari nol; kunci berubah
       # tiap run tapi restore-key menahan salinan terakhir untuk di-`git pull`.
       - name: Cache project docs
