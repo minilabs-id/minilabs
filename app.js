@@ -637,7 +637,7 @@
   }
 
   // 8. Isyarat gradasi/bayangan tepi pada blok kode & tabel yang meluap horizontal
-  var scrollables = [].slice.call(document.querySelectorAll(".codeblock pre, .table-wrap"));
+  var scrollables = [].slice.call(document.querySelectorAll(".codeblock pre"));
   if (scrollables.length) {
     function updateScrollFade(el) {
       var maxScroll = el.scrollWidth - el.clientWidth;

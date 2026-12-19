@@ -233,7 +233,7 @@ for (const file of htmlFiles(site)) {
     if (!html.includes('class="gb-shell"')) fail(`${rel}: layout GitBook (.gb-shell) hilang`)
     if (!html.includes("data-clone-nav")) fail(`${rel}: target kloning navigasi mobile (data-clone-nav) hilang`)
     if (html.includes('class="trow"')) fail(`${rel}: masih ada tabel diratakan sebagai <p class="trow">`)
-    if (html.includes("<table>")) docTablesCount++
+    if (/<table[\s>]/.test(html)) docTablesCount++
     const isDocsIndex = /\/docs\/index\.html$/.test(rel)
     if (!isDocsIndex && !html.includes('property="og:type" content="article"')) {
       fail(`${rel}: halaman artikel dokumentasi harus og:type="article"`)

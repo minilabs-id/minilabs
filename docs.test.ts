@@ -32,13 +32,28 @@ test("renderMarkdown converts GFM tables into real HTML tables with alignment an
   ].join("\n")
 
   const { html } = renderMarkdown(md, ctx)
-  assert.ok(html.includes('<div class="table-wrap" tabindex="0"><table>'))
-  assert.ok(html.includes('<th scope="col" style="text-align:left">Mode</th>'))
-  assert.ok(html.includes('<th scope="col" style="text-align:center">Perilaku</th>'))
-  assert.ok(html.includes('<th scope="col" style="text-align:right">Batas</th>'))
+  assert.ok(html.includes('<div class="table-wrap table-wrap--stack"><table role="table">'))
+  assert.ok(html.includes('<th scope="col" role="columnheader" style="text-align:left">Mode</th>'))
+  assert.ok(html.includes('<th scope="col" role="columnheader" style="text-align:center">Perilaku</th>'))
+  assert.ok(html.includes('<th scope="col" role="columnheader" style="text-align:right">Batas</th>'))
+  assert.ok(html.includes('role="cell" data-label="Mode"'))
+  assert.ok(html.includes('role="cell" data-label="Perilaku"'))
+  assert.ok(html.includes('role="cell" data-label="Batas"'))
+  assert.ok(!html.includes('tabindex="0"'))
   assert.ok(html.includes("<code>a|b</code>"))
   assert.ok(html.includes("Tulis | eksekusi"))
   assert.ok(!html.includes('class="trow"'))
+})
+
+test("renderMarkdown marks wide tables for compact no-scroll layout", () => {
+  const md = [
+    "| A | B | C | D | E |",
+    "| --- | --- | --- | --- | --- |",
+    "| satu | dua | tiga | empat | lima |",
+  ].join("\n")
+  const { html } = renderMarkdown(md, ctx)
+  assert.ok(html.includes('class="table-wrap table-wrap--wide table-wrap--stack"'))
+  assert.ok(html.includes('data-label="E"'))
 })
 
 test("renderMarkdown merges consecutive blockquote lines and supports nested + task lists", () => {

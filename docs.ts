@@ -514,18 +514,27 @@ export function renderMarkdown(md: string, ctx: DocLinkContext): RenderedMarkdow
       i--
 
       const alignAttr = (idx: number) => (aligns[idx] ? ` style="text-align:${aligns[idx]}"` : "")
-      const thead = `<thead><tr>${headers.map((c, idx) => `<th scope="col"${alignAttr(idx)}>${inline(c, ctx)}</th>`).join("")}</tr></thead>`
+      const labels = headers.map((c) => stripInlineMarkdown(c))
+      const thead = `<thead role="rowgroup"><tr role="row">${headers
+        .map((c, idx) => `<th scope="col" role="columnheader"${alignAttr(idx)}>${inline(c, ctx)}</th>`)
+        .join("")}</tr></thead>`
       const tbody = rows.length
-        ? `<tbody>${rows
+        ? `<tbody role="rowgroup">${rows
             .map(
               (r) =>
-                `<tr>${headers
-                  .map((_, idx) => `<td${alignAttr(idx)}>${inline(r[idx] ?? "", ctx)}</td>`)
+                `<tr role="row">${headers
+                  .map(
+                    (_, idx) =>
+                      `<td role="cell" data-label="${escAttr(labels[idx] ?? "")}"${alignAttr(idx)}>${inline(r[idx] ?? "", ctx)}</td>`,
+                  )
                   .join("")}</tr>`,
             )
             .join("")}</tbody>`
         : ""
-      out.push(`<div class="table-wrap" tabindex="0"><table>${thead}${tbody}</table></div>`)
+      const tableClass = ["table-wrap", headers.length >= 5 ? "table-wrap--wide" : "", rows.length ? "table-wrap--stack" : ""]
+        .filter(Boolean)
+        .join(" ")
+      out.push(`<div class="${tableClass}"><table role="table">${thead}${tbody}</table></div>`)
       continue
     }
 

@@ -827,36 +827,14 @@ details[open] > summary .disclosure-chevron {
   content-visibility: visible;
 }
 
-/* Tabel HTML asli untuk dokumentasi */
+/* Tabel HTML asli — selalu muat di kolom baca tanpa scroll horizontal */
 .table-wrap {
   width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 0;
   background: var(--bg-soft);
   margin: 0.35rem 0;
-  transition: box-shadow var(--dur-micro) var(--ease);
-}
-
-.table-wrap[data-scroll-right="true"] {
-  box-shadow:
-    inset -2px 0 0 rgba(18, 18, 18, 0.38),
-    inset -32px 0 22px -18px rgba(18, 18, 18, 0.32);
-}
-
-.table-wrap[data-scroll-left="true"] {
-  box-shadow:
-    inset 2px 0 0 rgba(18, 18, 18, 0.38),
-    inset 32px 0 22px -18px rgba(18, 18, 18, 0.32);
-}
-
-.table-wrap[data-scroll-left="true"][data-scroll-right="true"] {
-  box-shadow:
-    inset 2px 0 0 rgba(18, 18, 18, 0.38),
-    inset -2px 0 0 rgba(18, 18, 18, 0.38),
-    inset 32px 0 22px -18px rgba(18, 18, 18, 0.32),
-    inset -32px 0 22px -18px rgba(18, 18, 18, 0.32);
 }
 
 .table-wrap table {
@@ -865,6 +843,7 @@ details[open] > summary .disclosure-chevron {
   font-size: 0.875rem;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
+  table-layout: auto;
 }
 
 .table-wrap th,
@@ -873,6 +852,8 @@ details[open] > summary .disclosure-chevron {
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .table-wrap thead th {
@@ -880,7 +861,6 @@ details[open] > summary .disclosure-chevron {
   font-weight: 600;
   color: var(--ink);
   background: var(--bg);
-  white-space: nowrap;
 }
 
 .table-wrap tbody tr:last-child td {
@@ -889,8 +869,112 @@ details[open] > summary .disclosure-chevron {
 
 .table-wrap td code,
 .table-wrap th code {
+  font-size: 0.86em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Tabel lebar (>=5 kolom): lebih rapat agar tetap terbaca tanpa scroll samping */
+.table-wrap--wide table {
   font-size: 0.8125rem;
-  white-space: nowrap;
+  line-height: 1.55;
+}
+
+.table-wrap--wide th,
+.table-wrap--wide td {
+  padding: 0.62rem 0.7rem;
+}
+
+.table-wrap--wide thead th {
+  font-size: 0.72rem;
+}
+
+@media (hover: hover) and (min-width: 681px) {
+  .table-wrap tbody tr:hover {
+    background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  }
+}
+
+/* Layar sempit: tiap baris jadi kartu label–nilai, tanpa scroll kanan-kiri */
+@media (max-width: 680px) {
+  .table-wrap--stack {
+    border: none;
+    background: transparent;
+  }
+
+  .table-wrap--stack table,
+  .table-wrap--stack tbody,
+  .table-wrap--stack tr,
+  .table-wrap--stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap--stack table {
+    font-size: 0.875rem;
+  }
+
+  .table-wrap--stack thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .table-wrap--stack tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .table-wrap--stack tr {
+    padding: 0.85rem 1rem;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+  }
+
+  .table-wrap--stack td {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr);
+    gap: 0.35rem 0.9rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left !important;
+    color: var(--ink-soft);
+  }
+
+  .table-wrap--stack td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .table-wrap--stack td[data-label=""] {
+    grid-template-columns: 1fr;
+  }
+
+  .table-wrap--stack td[data-label=""]::before {
+    content: none;
+  }
+
+  .table-wrap--stack td:first-child {
+    padding-top: 0;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .table-wrap--stack td:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
 }
 
 /* GitBook Article Meta Footer + Prev/Next Pager */
@@ -1030,7 +1114,6 @@ details[open] > summary .disclosure-chevron {
 @supports (-moz-appearance: none) {
   .gb-sidebar,
   .gb-toc,
-  .table-wrap,
   .gb-sheet__body {
     scrollbar-width: thin;
     scrollbar-color: rgba(18, 18, 18, 0.22) transparent;
