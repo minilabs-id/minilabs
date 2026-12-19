@@ -84,11 +84,11 @@ Baca naskah sekali dari sudut pandang pembaca, lalu periksa:
 - Apakah revisi menambahkan fakta yang tidak ada di naskah atau sumber? Hapus atau verifikasi dahulu.
 - Apakah perubahan format mengikuti struktur yang dipakai situs?
 
-Jangan mengubah tulisan hanya untuk membuatnya terdengar “lebih manusiawi”. Pertahankan suara penulis, hilangkan bagian yang tidak berguna, dan minta detail daripada mengarang contoh. Untuk tulisan teknis, jalankan perintah yang dicontohkan jika aman dan tersedia. Untuk konten yang dibangun situs ini, jalankan `bun run check` dari root repositori Minilabs sebelum push.
+Jangan mengubah tulisan hanya untuk membuatnya terdengar “lebih manusiawi”. Pertahankan suara penulis, hilangkan bagian yang tidak berguna, dan minta detail daripada mengarang contoh. Untuk tulisan teknis, jalankan perintah yang dicontohkan jika aman dan tersedia. Untuk konten yang dibangun situs ini, jalankan `bun test docs.test.ts && bun run check` dari root repositori MiniLabs sebelum push.
 
-## Prinsip UI/UX untuk Minilabs
+## Prinsip UI/UX untuk MiniLabs
 
-Gunakan bagian ini saat mengubah antarmuka, layout, komponen, atau interaksi situs Minilabs. Tujuannya menjaga perubahan desain konsisten dengan identitas dan sistem yang sudah ada, termasuk saat desain diperbarui.
+Gunakan bagian ini saat mengubah antarmuka, layout, komponen, atau interaksi situs MiniLabs. Tujuannya menjaga perubahan desain konsisten dengan identitas dan sistem yang sudah ada, termasuk saat desain diperbarui.
 
 1. **Tetapkan arah sebelum mengubah UI.** Baca `DESIGN.md` dan `PRODUCT.md` bila tersedia. Jika belum ada, cari token, komponen, halaman yang sudah ada, dan tujuan pembaca sebelum mengusulkan pola baru. Jangan mengarang arah visual atau merombak gaya proyek tanpa arahan.
 2. **Kerjakan sasaran sempit.** Pilih satu halaman, alur, atau komponen. Perubahan kecil yang bisa diperiksa lebih mudah dijaga konsistensinya dibanding perombakan seluruh situs sekaligus.
@@ -99,6 +99,6 @@ Gunakan bagian ini saat mengubah antarmuka, layout, komponen, atau interaksi sit
 
 Perintah praktis untuk agen:
 
-- **Dokumentasi:** baca aturan repositori dan skill ini; verifikasi klaim dari sumber; jalankan `bun run check`.
+- **Dokumentasi:** baca aturan repositori dan panduan ini; verifikasi klaim dari sumber; pastikan judul/deskripsi SEO selaras dengan isi; jalankan `bun test docs.test.ts && bun run check`.
 - **UI/UX:** baca `DESIGN.md`/`PRODUCT.md` bila tersedia, pilih satu target, ikuti token dan komponen yang ada, audit state responsif/keyboard, lalu jalankan `bun run check` dan inspeksi hasil.
 - **Perubahan arah desain:** bila perubahan mengubah identitas visual, layout luas, atau pola lintas halaman, minta keputusan pemilik sebelum implementasi.

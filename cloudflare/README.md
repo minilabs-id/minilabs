@@ -103,13 +103,13 @@ kustom. Satu-satunya cara memperpanjang = **Cache Rules** di Cloudflare.
    - **If incoming requests match**: pilih **Custom filter expression**, lalu
      tempel (ganti *Edit expression*):
      ```
-     (starts_with(http.request.uri.path, "/fonts/")) or (http.request.uri.path eq "/styles.css") or (http.request.uri.path eq "/home.css") or (http.request.uri.path eq "/project.css") or (http.request.uri.path eq "/docs.css") or (http.request.uri.path eq "/app.js") or (http.request.uri.path eq "/hero.js") or (http.request.uri.path eq "/logo.svg") or (http.request.uri.path eq "/favicon.ico") or (http.request.uri.path eq "/favicon-48x48.png") or (http.request.uri.path eq "/favicon-192x192.png") or (http.request.uri.path eq "/apple-touch-icon.png") or (http.request.uri.path matches "^/og\\.(png|jpe?g|webp)$")
+     (starts_with(http.request.uri.path, "/fonts/")) or (http.request.uri.path eq "/styles.css") or (http.request.uri.path eq "/home.css") or (http.request.uri.path eq "/project.css") or (http.request.uri.path eq "/docs.css") or (http.request.uri.path eq "/app.js") or (http.request.uri.path eq "/hero.js") or (http.request.uri.path eq "/logo.svg") or (http.request.uri.path eq "/favicon.svg") or (http.request.uri.path eq "/favicon.ico") or (http.request.uri.path eq "/favicon-48x48.png") or (http.request.uri.path eq "/favicon-192x192.png") or (http.request.uri.path eq "/favicon-512x512.png") or (http.request.uri.path eq "/apple-touch-icon.png") or (http.request.uri.path matches "^/og\\.(png|jpe?g|webp)$")
      ```
      *(Builder: URI Path `starts with` `/fonts/` **OR** equals `/styles.css`,
      `/home.css`, `/project.css`, `/docs.css`, `/app.js`, `/hero.js`,
-     `/logo.svg`, `/favicon.ico`, `/favicon-48x48.png`,
-     `/favicon-192x192.png`, `/apple-touch-icon.png`, **OR** matches
-     `^/og\.(png|jpe?g|webp)$`.)*
+     `/logo.svg`, `/favicon.svg`, `/favicon.ico`, `/favicon-48x48.png`,
+     `/favicon-192x192.png`, `/favicon-512x512.png`, `/apple-touch-icon.png`,
+     **OR** matches `^/og\.(png|jpe?g|webp)$`.)*
    - **Then**:
      | Setelan | Nilai |
      | :-- | :-- |
@@ -150,11 +150,14 @@ curl -sI https://minilabs.id/fonts/inter-latin-standard-normal.woff2 | grep -i "
 #   cf-cache-status: HIT
 ```
 
-Cek aset JS dan logo:
+Cek aset CSS, JS, dan logo (contoh salah satu URL bertanda `?v=` hasil build):
 
 ```sh
-curl -sI https://minilabs.id/app.js   | grep -i "cf-cache-status\|cache-control"
-curl -sI https://minilabs.id/logo.svg | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/styles.css | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/home.css   | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/app.js     | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/hero.js    | grep -i "cf-cache-status\|cache-control"
+curl -sI https://minilabs.id/logo.svg   | grep -i "cf-cache-status\|cache-control"
 ```
 
 Cek halaman utama — tetap `max-age=600` dan **tidak** boleh punya
@@ -177,12 +180,10 @@ cache policy** harus lolos (tidak ada item `uses-long-cache-ttl`).
 
 ## Perubahan kode di repo (sudah diterapkan)
 
-- `build.ts` — semua aset diberi `?v=<hash isi>`; tidak lagi membuat `_headers`
-  (khusus Pages, tidak dipakai di GitHub Pages).
-- `.github/workflows/deploy-pages.yml` — kembali murni deploy ke GitHub Pages.
-- `cloudflare/setup.ts` — script idempoten untuk Cache Rule + setelan zona.
-- `wrangler.toml`, Worker `minilabs-cdn`, dan Pages project `minilabs` — semua
-  dihapus (pendekatan Pages/Worker tidak dipakai).
+- `build.ts` — memecah dan meminifikasi CSS per rute (`styles.css`, `home.css`, `project.css`, `docs.css`) serta JS (`app.js`, `hero.js`), memberi `?v=<hash isi>` ke semua aset, dan tidak lagi membuat `_headers` (khusus Cloudflare Pages, tidak dipakai di GitHub Pages).
+- `.github/workflows/deploy-pages.yml` — murni deploy output `site/` ke GitHub Pages.
+- `cloudflare/setup.ts` — skrip idempoten untuk Cache Rule (termasuk seluruh CSS/JS terpecah) plus setelan zona.
+- `wrangler.toml`, Worker `minilabs-cdn`, dan proyek Pages `minilabs` telah dihapus.
 
 ## Troubleshooting
 

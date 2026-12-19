@@ -154,6 +154,7 @@ test("parseSummary reads grouped sections, detects internal specs, and resolves 
   assert.equal(sections[0]!.isInternal, false)
   assert.equal(sections[0]!.items[0]!.localName, "getting-started")
   assert.equal(sections[1]!.isInternal, true)
+  assert.equal(sections[1]!.title, "Core specs")
   assert.equal(sections[1]!.items[0]!.href, "/projects/minicode/docs/TERMINAL_CONTRACT/")
   assert.equal(sections[1]!.items[0]!.badge, "ID")
 })

@@ -485,7 +485,7 @@ export function renderMarkdown(md: string, ctx: DocLinkContext): RenderedMarkdow
       let anchor = ""
       if (lvl === 2 || lvl === 3) {
         headings.push({ id, text: plainText, level: lvl })
-        anchor = `<a class="heading-anchor" href="#${escAttr(id)}" aria-label="${escAttr(`${copyCopy.headingAnchorAria}: ${plainText}`)}">#</a>`
+        anchor = `<a class="heading-anchor" href="#${escAttr(id)}" aria-label="${escAttr(`${copyCopy.headingAnchorAria}: ${plainText}`)}">${bi("link-45deg")}</a>`
       }
       out.push(`<h${lvl} id="${escAttr(id)}">${inline(rawText, ctx)}${anchor}</h${lvl}>`)
       continue
@@ -614,8 +614,10 @@ export function parseSummary(
     const line = rawLine.trim()
     const sec = /^##\s+(.*)$/.exec(line)
     if (sec) {
-      const title = cleanDocLabel(stripInlineMarkdown(sec[1]!))
-      current = { title, isInternal: INTERNAL_SECTION_RE.test(title), items: [] }
+      const rawTitle = cleanDocLabel(stripInlineMarkdown(sec[1]!))
+      const isInternal = INTERNAL_SECTION_RE.test(rawTitle)
+      const title = isInternal ? CHROME[ctx.lang].docsCoreSpecsLabel : rawTitle
+      current = { title, isInternal, items: [] }
       sections.push(current)
       continue
     }

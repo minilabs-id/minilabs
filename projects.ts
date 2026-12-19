@@ -105,23 +105,23 @@ export const PROJECTS: Project[] = [
     content: {
       id: {
         tagline:
-          "Coding agent sumber terbuka untuk terminal dan Desktop, di atas kernel MiniCore dengan izin berlapis.",
+          "Agent koding terbuka untuk terminal dan Desktop, dengan kendali penuh atas kode, model, dan ruang kerja.",
         overview:
-          "Sesi interaktif memakai TUI layar penuh dengan daemon lokal, sementara eksekusi langsung dan CI menulis ke scrollback atau stream JSONL dengan akses berkas tetap terbatas di dalam workspace.",
-        seoTitle: "MiniCode: Coding Agent Terminal & Desktop | MiniLabs",
+          "Tidak ada editor yang mengunci Anda, tidak ada telemetri yang mengintip diam-diam, dan tidak ada satu vendor yang menentukan arah kerja. MiniCode berjalan langsung di mesin Anda di atas kernel MiniCore: buka TUI layar penuh saat ingin merancang bersama, atau lepas di mode headless dan CI dengan aliran JSONL yang bersih. Anda bebas mengganti provider model, memasang server MCP dan LSP pilihan sendiri, lalu mengatur batas gerak agen lewat path jail dan sandbox.",
+        seoTitle: "MiniCode: Coding Agent Bebas & Terbuka | MiniLabs",
         seoDescription:
-          "Pasang MiniCode, coding agent sumber terbuka berbasis Bun untuk terminal, TUI, dan Desktop (Windows & Linux) dengan izin berlapis, MCP, LSP, dan sandbox.",
+          "Kendalikan terminal, Desktop, dan model pilihan Anda dengan MiniCode, coding agent sumber terbuka berbasis Bun dengan sandbox, MCP, LSP, dan tanpa telemetri.",
         docsSeoTitle: "Dokumentasi MiniCode: CLI, TUI & Desktop | MiniLabs",
         docsSeoDescription:
-          "Panduan lengkap MiniCode: instalasi CLI dan Desktop, mode CLI, TUI layar penuh, konfigurasi provider, MCP, LSP, izin berlapis, sandbox, dan arsitektur.",
+          "Panduan resmi MiniCode: instalasi CLI dan Desktop, mode interaktif TUI, otomatisasi CI, konfigurasi provider bebas, MCP, LSP, izin berlapis, dan sandbox.",
         highlights: [
-          "Membatasi edit berkas di workspace lewat path jail, WorkMode (DISCUSS/BUILD), dan konfirmasi izin berlapis",
-          "Mengisolasi eksekusi dengan bubblewrap di Linux, seatbelt di macOS, daftar izin di Windows, atau Docker (--sandbox docker)",
-          "Terhubung ke server MCP dan LSP, menjalankan subagen paralel, serta menyimpan checkpoint shadow git untuk undo",
-          "Dibangun di atas kernel MiniCore tanpa dependensi pihak ketiga dan bebas telemetri bawaan",
+          "Bebas bergerak, aman melangkah: setiap edit berkas dikurung di dalam workspace lewat path jail, WorkMode (DISCUSS/BUILD), dan izin berlapis yang Anda atur sendiri",
+          "Bebas memilih batas eksekusi: isolasi perintah shell memakai bubblewrap di Linux, seatbelt di macOS, daftar izin di Windows, atau Docker (--sandbox docker)",
+          "Bebas merangkai ekosistem sendiri: sambungkan server MCP dan LSP pilihan Anda, jalankan subagen paralel, dan putar balik perubahan kapan saja dengan shadow git checkpoint",
+          "Bebas dari beban tersembunyi: berjalan di atas kernel MiniCore tanpa dependensi pihak ketiga dan tanpa telemetri bawaan",
         ],
         installIntro:
-          "Pilih platform Anda untuk memasang MiniCode CLI lewat Bun atau mengunduh paket Desktop.",
+          "Pasang MiniCode CLI lewat Bun, atau unduh Desktop untuk Windows dan Linux. Tanpa daftar tunggu, tanpa penguncian.",
         install: [
           {
             platform: "unix",
@@ -167,23 +167,23 @@ export const PROJECTS: Project[] = [
       },
       en: {
         tagline:
-          "Open source coding agent for terminal and Desktop, built on MiniCore with layered permissions.",
+          "Open source coding agent for terminal and Desktop, with full control over your code, models, and workspace.",
         overview:
-          "Interactive sessions open a fullscreen TUI backed by a local daemon, while headless and CI runs write to scrollback or JSONL with file access confined to the workspace.",
+          "No editor locking you in, no silent telemetry watching your work, and no single vendor calling the shots. MiniCode runs locally on the MiniCore kernel directly on your machine: open a fullscreen TUI when you want to think side by side, or run headless in CI with a clean JSONL event stream. Swap model providers whenever you like, wire up your own MCP and LSP servers, and decide exactly how wide the sandbox opens through path jail and layered permissions.",
         seoTitle: "MiniCode: Terminal & Desktop Coding Agent | MiniLabs",
         seoDescription:
-          "Install MiniCode, an open source Bun coding agent for terminal, TUI, and Desktop (Windows & Linux) with layered permissions, MCP, LSP, and sandboxing.",
+          "Own your terminal, Desktop, and model stack with MiniCode, an open source Bun coding agent featuring sandboxing, MCP, LSP, shadow git undo, and zero telemetry.",
         docsSeoTitle: "MiniCode Documentation: CLI, TUI & Desktop | MiniLabs",
         docsSeoDescription:
-          "Official MiniCode documentation covering CLI and Desktop installation, headless CI runs, fullscreen TUI, providers, MCP, LSP, sandboxing, and architecture.",
+          "Official MiniCode documentation covering CLI and Desktop setup, fullscreen TUI, CI automation, custom model providers, MCP, LSP, permissions, and sandboxing.",
         highlights: [
-          "Jails file edits to the workspace via path boundaries, WorkMode (DISCUSS/BUILD), and permission prompts",
-          "Isolates shell commands using Linux bubblewrap, macOS seatbelt, Windows allowlist, or Docker (--sandbox docker)",
-          "Connects to MCP and LSP servers, runs parallel subagents, and saves durable shadow git undo checkpoints",
-          "Built on the dependency free MiniCore kernel without external packages or default telemetry",
+          "Move fast without losing your footing: every file edit stays inside the workspace through path jail, WorkMode (DISCUSS/BUILD), and permission rules you define",
+          "Pick your own isolation boundary: run shell commands inside Linux bubblewrap, macOS seatbelt, a Windows allowlist, or Docker (--sandbox docker)",
+          "Extend the stack on your terms: plug in any MCP or LSP server, dispatch parallel subagents, and roll back freely using durable shadow git checkpoints",
+          "Zero baggage by default: powered by the dependency free MiniCore kernel with no third party packages and no built in telemetry",
         ],
         installIntro:
-          "Pick your platform to install the MiniCode CLI through Bun or download a Desktop package.",
+          "Install the MiniCode CLI through Bun in your favorite terminal, or download the Desktop build for Windows and Linux. No waitlist, no lock in.",
         install: [
           {
             platform: "unix",

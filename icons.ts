@@ -11,11 +11,22 @@ export type BootstrapIconName =
   | "book"
   | "box-arrow-up-right"
   | "check2"
+  | "chevron-right"
   | "clipboard"
+  | "clock-history"
+  | "cpu"
   | "download"
+  | "file-earmark-text"
+  | "github"
+  | "house"
+  | "link-45deg"
+  | "list"
+  | "list-nested"
+  | "shield-check"
   | "terminal"
   | "window"
   | "windows"
+  | "x-lg"
 
 const ICONS_DIR = join(import.meta.dir, "node_modules", "bootstrap-icons", "icons")
 const CACHE = new Map<BootstrapIconName, string>()

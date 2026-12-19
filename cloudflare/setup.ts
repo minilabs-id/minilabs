@@ -82,9 +82,11 @@ const EXPRESSION =
   `(http.request.uri.path eq "/app.js") or ` +
   `(http.request.uri.path eq "/hero.js") or ` +
   `(http.request.uri.path eq "/logo.svg") or ` +
+  `(http.request.uri.path eq "/favicon.svg") or ` +
   `(http.request.uri.path eq "/favicon.ico") or ` +
   `(http.request.uri.path eq "/favicon-48x48.png") or ` +
   `(http.request.uri.path eq "/favicon-192x192.png") or ` +
+  `(http.request.uri.path eq "/favicon-512x512.png") or ` +
   `(http.request.uri.path eq "/apple-touch-icon.png") or ` +
   `(http.request.uri.path matches "^/og\\.(png|jpe?g|webp)$")`
 

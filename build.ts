@@ -44,10 +44,20 @@ const version = (rel: string): string => sha10(readFileSync(join(root, rel)))
 const assetUrl = (rel: string): string => `/${rel}?v=${version(rel)}`
 const fontUrl = (file: string): string => assetUrl(`fonts/${file}`)
 const logoUrl = assetUrl("logo.svg")
+const faviconSvgUrl = assetUrl("favicon.svg")
 const iconIcoUrl = assetUrl("favicon.ico")
 const icon48Url = assetUrl("favicon-48x48.png")
 const icon192Url = assetUrl("favicon-192x192.png")
+const icon512Url = assetUrl("favicon-512x512.png")
 const appleTouchUrl = assetUrl("apple-touch-icon.png")
+
+function projectIconName(slug: string): BootstrapIconName {
+  if (slug === "minicode") return "terminal"
+  if (slug === "minibug") return "shield-check"
+  if (slug === "minibot") return "cpu"
+  if (slug === "miniword") return "file-earmark-text"
+  return "terminal"
+}
 
 // Dimensi intrinsik logo (dari viewBox) untuk atribut width/height pada <img> (mencegah CLS).
 const logoSize = (() => {
@@ -290,8 +300,9 @@ function layout(opts: {
     jsonLdGraph,
   } = opts
   const isNoindex = robots.startsWith("noindex")
+  const emitHreflang = isSite && !isNoindex
   const canon = `${base}${href(lang, rel)}`
-  const alts = isSite
+  const alts = emitHreflang
     ? LANGS.map(
         (L) =>
           `<link rel="alternate" hreflang="${L.code}" href="${base}${href(L.code, rel)}" />`,
@@ -318,9 +329,9 @@ function layout(opts: {
               sameAs: [ORG],
               logo: {
                 "@type": "ImageObject",
-                url: `${base}/favicon-192x192.png`,
-                width: 192,
-                height: 192,
+                url: `${base}/favicon-512x512.png`,
+                width: 512,
+                height: 512,
               },
             },
             {
@@ -351,7 +362,7 @@ function layout(opts: {
     : `<meta property="og:type" content="${ogType}" />
 <meta property="og:site_name" content="MiniLabs" />
 <meta property="og:locale" content="${ogLocale}" />
-${isSite ? `<meta property="og:locale:alternate" content="${ogLocaleAlt}" />\n` : ""}<meta property="og:title" content="${escAttr(title)}" />
+${emitHreflang ? `<meta property="og:locale:alternate" content="${ogLocaleAlt}" />\n` : ""}<meta property="og:title" content="${escAttr(title)}" />
 <meta property="og:description" content="${escAttr(desc)}" />
 ${isNoindex ? "" : `<meta property="og:url" content="${canon}" />\n`}<meta property="og:image" content="${ogImage}" />
 <meta property="og:image:alt" content="${escAttr(t.ogImageAlt)}" />
@@ -365,7 +376,7 @@ ${ogMeta.type ? `<meta property="og:image:type" content="${ogMeta.type}" />\n` :
 <html lang="${htmlLang}">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>${escAttr(title)}</title>
 <meta name="description" content="${escAttr(desc)}" />
 <meta name="robots" content="${robots}" />
@@ -374,9 +385,12 @@ ${isNoindex ? "" : `<link rel="canonical" href="${canon}" />\n`}${alts ? `${alts
 ${socialMeta}
 <meta name="theme-color" content="#f6f5f0" />
 <link rel="icon" href="${iconIcoUrl}" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="${faviconSvgUrl}" />
 <link rel="icon" type="image/png" sizes="48x48" href="${icon48Url}" />
 <link rel="icon" type="image/png" sizes="192x192" href="${icon192Url}" />
+<link rel="icon" type="image/png" sizes="512x512" href="${icon512Url}" />
 <link rel="apple-touch-icon" sizes="180x180" href="${appleTouchUrl}" />
+<link rel="manifest" href="/site.webmanifest" />
 <link rel="preload" href="${fontUrl("inter-latin-standard-normal.woff2")}" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="${stylesUrl}" />
 ${routeCss ? `<link rel="stylesheet" href="${routeCss}" />\n` : ""}<script>document.documentElement.classList.add("js")</script>
@@ -450,7 +464,7 @@ function footer(lang: Lang): string {
     <div class="footer__links">
       <a href="${homeUrl(lang)}#${t.anchorProjects}">${esc(t.footerProjects)}</a>
       ${hasFeaturedDocs ? `<a href="${featuredDocsHref}">${esc(t.footerDocs)}</a>` : ""}
-      <a class="link-with-icon" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.footerGithub)}</span>${bi("box-arrow-up-right")}</a>
+      <a class="link-with-icon" href="${ORG}" rel="noopener noreferrer">${bi("github")}<span>${esc(t.footerGithub)}</span></a>
     </div>
   </div>
 </footer>`
@@ -570,7 +584,7 @@ function renderQuickFactsCard(p: Project, lang: Lang): string {
   if (p.repo) {
     rows.push({
       label: t.factRepo,
-      valueHtml: `<a class="link-with-icon" href="https://github.com/${p.repo}" rel="noopener noreferrer"><span>${esc(p.repo)}</span>${bi("box-arrow-up-right")}</a>`,
+      valueHtml: `<a class="link-with-icon" href="https://github.com/${p.repo}" rel="noopener noreferrer">${bi("github")}<span>${esc(p.repo)}</span></a>`,
     })
   }
 
@@ -663,7 +677,7 @@ function renderGitBookNavTree(opts: {
 
       if (sec.isInternal) {
         return `<details class="gb-internal-group"${hasActive ? " open" : ""}>
-          <summary>${esc(sec.title)}</summary>
+          <summary><span class="summary-label">${esc(sec.title)}</span>${bi("chevron-right", "disclosure-chevron")}</summary>
           ${listHtml}
         </details>`
       }
@@ -749,24 +763,44 @@ function renderGitBookShell(opts: {
   const hasToc = tocHeadings.length >= 2
   const tocList = hasToc ? renderTocList(tocHeadings) : ""
 
-  const mobileTools = `<div class="gb-mobile-tools">
-    <details class="docs-mobile-panel docs-nav-mobile">
-      <summary>${esc(t.docsMenuToggle)}</summary>
-      <div class="docs-mobile-panel__body" data-clone-nav></div>
-    </details>
+  const mobileTools = `<div class="gb-sheet-bar" role="group" aria-label="${escAttr(t.docsNavLabel)}">
+    <button type="button" class="gb-sheet-trigger gb-sheet-trigger--nav" data-sheet-open="nav" aria-haspopup="dialog" aria-expanded="false" aria-controls="docs-sheet">${bi("list")}<span>${esc(t.docsMenuShort)}</span></button>
     ${
       hasToc
-        ? `<details class="docs-mobile-panel docs-toc-mobile">
-            <summary>${esc(t.tocLabel)}</summary>
-            <div class="docs-mobile-panel__body" data-clone-toc></div>
-          </details>`
+        ? `<button type="button" class="gb-sheet-trigger gb-sheet-trigger--toc" data-sheet-open="toc" aria-haspopup="dialog" aria-expanded="false" aria-controls="docs-sheet">${bi("list-nested")}<span>${esc(t.tocLabel)}</span></button>`
         : ""
     }
   </div>`
 
+  const sheetFab = `<div class="gb-sheet-fab" data-sheet-fab aria-label="${escAttr(t.docsNavLabel)}" hidden>
+    <button type="button" class="gb-sheet-fab__btn gb-sheet-trigger--nav" data-sheet-open="nav" aria-haspopup="dialog" aria-expanded="false" aria-controls="docs-sheet" aria-label="${escAttr(t.docsMenuToggle)}">${bi("list")}</button>
+    ${
+      hasToc
+        ? `<button type="button" class="gb-sheet-fab__btn gb-sheet-trigger--toc" data-sheet-open="toc" aria-haspopup="dialog" aria-expanded="false" aria-controls="docs-sheet" aria-label="${escAttr(t.tocLabel)}">${bi("list-nested")}</button>`
+        : ""
+    }
+  </div>`
+
+  const bottomSheet = `<div class="gb-sheet" id="docs-sheet" hidden>
+    <div class="gb-sheet__backdrop" data-sheet-close></div>
+    <div class="gb-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="docs-sheet-title" tabindex="-1">
+      <div class="gb-sheet__handle" data-sheet-drag aria-hidden="true">
+        <span class="gb-sheet__grip"></span>
+      </div>
+      <div class="gb-sheet__head" data-sheet-drag>
+        <span class="gb-sheet__title" id="docs-sheet-title" data-sheet-title>${esc(t.docsMenuToggle)}</span>
+        <button type="button" class="gb-sheet__close" data-sheet-close aria-label="${escAttr(t.docsCloseSheet)}">${bi("x-lg")}</button>
+      </div>
+      <div class="gb-sheet__body">
+        <div class="gb-sheet__pane" data-clone-nav data-sheet-pane="nav" data-title="${escAttr(t.docsMenuToggle)}" hidden></div>
+        ${hasToc ? `<div class="gb-sheet__pane" data-clone-toc data-sheet-pane="toc" data-title="${escAttr(t.tocLabel)}" hidden></div>` : ""}
+      </div>
+    </div>
+  </div>${sheetFab}`
+
   const amendmentsHtml = subtitle
     ? `<details class="doc-amendments">
-        <summary>${esc(t.docsAmendmentsSummary)}</summary>
+        <summary><span class="summary-label">${bi("clock-history")}<span>${esc(t.docsAmendmentsSummary)}</span></span>${bi("chevron-right", "disclosure-chevron")}</summary>
         <p class="doc-amendments__body">${esc(subtitle)}</p>
       </details>`
     : ""
@@ -774,7 +808,7 @@ function renderGitBookShell(opts: {
   const githubFooter =
     project.repo && sourcePath
       ? `<div class="doc-meta-footer">
-          <a class="inline-link inline-link--muted" href="https://github.com/${project.repo}/blob/HEAD/${escAttr(sourcePath)}" rel="noopener noreferrer"><span>${esc(t.docsViewOnGithub)}</span>${bi("box-arrow-up-right")}</a>
+          <a class="inline-link inline-link--muted" href="https://github.com/${project.repo}/blob/HEAD/${escAttr(sourcePath)}" rel="noopener noreferrer">${bi("github")}<span>${esc(t.docsViewOnGithub)}</span></a>
         </div>`
       : ""
 
@@ -803,6 +837,7 @@ function renderGitBookShell(opts: {
       ${renderPager(prev, next, lang)}
     </article>
     ${desktopToc}
+    ${bottomSheet}
   </div>`
 }
 
@@ -846,7 +881,7 @@ for (const L of LANGS) {
       return `<article class="project-feature">
         <div class="project-feature__main">
           <div class="project-feature__head">
-            <h3 class="project-feature__name"><a href="${pHref}">${esc(p.name)}</a></h3>
+            <h3 class="project-feature__name"><a class="project-feature__link" href="${pHref}">${bi(projectIconName(p.slug), "project-icon")}<span>${esc(p.name)}</span></a></h3>
             <span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>
           </div>
           <p class="project-feature__tagline">${esc(p.content[lang].tagline)}</p>
@@ -866,7 +901,7 @@ for (const L of LANGS) {
           ${plannedProjects
             .map(
               (p) => `<a class="planned-card" href="${href(lang, `projects/${p.slug}/`)}">
-                <span class="planned-card__name">${esc(p.name)}</span>
+                <span class="planned-card__name">${bi(projectIconName(p.slug), "project-icon")}<span>${esc(p.name)}</span></span>
                 <p class="planned-card__tagline">${esc(p.content[lang].tagline)}</p>
               </a>`,
             )
@@ -923,7 +958,7 @@ for (const L of LANGS) {
           .join("")}
       </ol>
       <div class="about__foot">
-        <a class="btn btn--ghost about__cta" href="${ORG}" rel="noopener noreferrer"><span>${esc(t.aboutCta)}</span>${bi("box-arrow-up-right")}</a>
+        <a class="btn btn--ghost about__cta" href="${ORG}" rel="noopener noreferrer">${bi("github")}<span>${esc(t.aboutCta)}</span></a>
       </div>
     </div>
   </section>`
@@ -964,7 +999,8 @@ for (const L of LANGS) {
     const heroMarkup = `<header class="project__hero${isPlanned ? " project__hero--planned" : ""}">
       <div class="meta-row">
         <span>${esc(t.projectEyebrow)} ${String(index + 1).padStart(2, "0")}</span>
-        ${isPlanned ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>` : ""}
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="status status--${p.status}">${esc(statusLabel(lang, p.status))}</span>
       </div>
       <h1 class="project__name">${esc(p.name)}</h1>
       <p class="project__tagline">${esc(c.tagline)}</p>
@@ -1087,7 +1123,8 @@ for (const p of PROJECTS) {
     const docsIndexTitle = projectContent.docsSeoTitle ?? `${p.name}: ${t.docsIndexTitle} | MiniLabs`
     const docsIndexFallback =
       projectContent.docsSeoDescription ?? t.docsIndexDescFallback.replace("{name}", p.name)
-    const docsIndexDesc = pickDocDescription(col.overview?.description, docsIndexFallback)
+    const docsIndexDesc =
+      projectContent.docsSeoDescription ?? pickDocDescription(col.overview?.description, docsIndexFallback)
     const docsIndexCanon = `${base}/${docsRel}`
     const docsIndexLd: Array<Record<string, unknown>> = [
       {
@@ -1155,6 +1192,7 @@ for (const p of PROJECTS) {
         sections: col.sections,
         activeName: d.name,
         breadcrumb: [
+          { label: t.breadcrumbHome, href: homeUrl(lang) },
           { label: p.name, href: projectHref },
           { label: t.docsIndexTitle, href: `/${docsRel}` },
           { label: d.sectionTitle },
@@ -1217,8 +1255,8 @@ for (const p of PROJECTS) {
           loc: docCanon,
           bilingualRel: hasOtherLanguagePage ? docPath : undefined,
         })
+        docLinksByLang[lang].push(`- [${p.name}: ${d.title}](${docCanon})`)
       }
-      docLinksByLang[lang].push(`- [${p.name}: ${d.title}](${docCanon})`)
     }
   }
 }
@@ -1252,15 +1290,15 @@ write(AI_CATALOG_PATH.replace(/^\//, ""), buildAiCatalogManifest())
         <h2 class="group-kicker" data-en-text="${escAttr(ten.notFoundShortcuts)}">${esc(tid.notFoundShortcuts)}</h2>
         <div class="not-found__grid">
           <a class="shortcut-card" href="/" data-en-href="/en/">
-            <span class="shortcut-card__title" data-en-text="Home">Beranda</span>
+            <span class="shortcut-card__title">${bi("house")}<span data-en-text="Home">Beranda</span></span>
             <span class="shortcut-card__desc" data-en-text="List of MiniLabs projects and experiments.">Daftar proyek dan eksperimen MiniLabs.</span>
           </a>
           <a class="shortcut-card" href="/projects/${featured.slug}/" data-en-href="/en/projects/${featured.slug}/">
-            <span class="shortcut-card__title">${esc(featured.name)}</span>
+            <span class="shortcut-card__title">${bi(projectIconName(featured.slug))}<span>${esc(featured.name)}</span></span>
             <span class="shortcut-card__desc" data-en-text="Install the coding agent for terminal and Desktop.">Pasang coding agent untuk terminal dan Desktop.</span>
           </a>
           <a class="shortcut-card" href="/projects/${featured.slug}/docs/" data-en-href="/en/projects/${featured.slug}/docs/">
-            <span class="shortcut-card__title" data-en-text="${escAttr(ten.docsIndexTitle)}">${esc(tid.docsIndexTitle)}</span>
+            <span class="shortcut-card__title">${bi("book")}<span data-en-text="${escAttr(ten.docsIndexTitle)}">${esc(tid.docsIndexTitle)}</span></span>
             <span class="shortcut-card__desc" data-en-text="Installation, CLI, permission, and architecture guides.">Panduan instalasi, CLI, izin, dan arsitektur.</span>
           </a>
         </div>
@@ -1312,8 +1350,12 @@ write(
     "> An independent laboratory for experiments in making things.",
     "",
     "## Projects",
-    ...PROJECTS.map((p) => `- [${p.name}](${base}${href("id", `projects/${p.slug}/`)}): ${p.content.id.tagline}`),
-    ...PROJECTS.map((p) => `- [${p.name} (EN)](${base}${href("en", `projects/${p.slug}/`)}): ${p.content.en.tagline}`),
+    ...PROJECTS.filter((p) => p.status !== "planned").map(
+      (p) => `- [${p.name}](${base}${href("id", `projects/${p.slug}/`)}): ${p.content.id.tagline}`,
+    ),
+    ...PROJECTS.filter((p) => p.status !== "planned").map(
+      (p) => `- [${p.name} (EN)](${base}${href("en", `projects/${p.slug}/`)}): ${p.content.en.tagline}`,
+    ),
     ...(docLinksByLang.id.length ? ["", "## Documentation (Indonesian)", ...docLinksByLang.id] : []),
     ...(docLinksByLang.en.length ? ["", "## Documentation (English)", ...docLinksByLang.en] : []),
     "",
@@ -1334,11 +1376,33 @@ write("project.css", cssProject.content)
 write("docs.css", cssDocs.content)
 write("app.js", jsCoreContent)
 write("hero.js", jsHeroContent)
+write(
+  "site.webmanifest",
+  JSON.stringify(
+    {
+      name: "MiniLabs",
+      short_name: "MiniLabs",
+      description: CHROME.id.homeDesc,
+      start_url: "/",
+      display: "standalone",
+      background_color: "#f6f5f0",
+      theme_color: "#f6f5f0",
+      icons: [
+        { src: "/favicon-192x192.png", sizes: "192x192", type: "image/png" },
+        { src: "/favicon-512x512.png", sizes: "512x512", type: "image/png" },
+      ],
+    },
+    null,
+    2,
+  ),
+)
 for (const f of [
   "logo.svg",
+  "favicon.svg",
   "favicon.ico",
   "favicon-48x48.png",
   "favicon-192x192.png",
+  "favicon-512x512.png",
   "apple-touch-icon.png",
   "CNAME",
   ...(ogFile ? [ogFile] : []),

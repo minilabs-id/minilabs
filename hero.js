@@ -55,6 +55,7 @@
   });
 
   var pointer = { active: false, x: 0, y: 0 };
+  var impulse = { x: 0, y: 0, strength: 0 };
   var scrollProgress = 0;
   var rafId = 0;
   var geom = { heroTop: 0, heroSpan: 320, svgLeft: 0, svgTop: 0, svgW: 0, svgH: 0 };
@@ -84,9 +85,20 @@
     if (!rafId) rafId = requestAnimationFrame(tick);
   }
 
+  var lastOpacity = -1;
+
   function tick() {
     rafId = 0;
     var moving = false;
+
+    var nextOpacity = 1 - scrollProgress * 0.68;
+    if (Math.abs(nextOpacity - lastOpacity) > 0.005) {
+      logoBg.style.setProperty("--hl-scroll-opacity", nextOpacity.toFixed(3));
+      lastOpacity = nextOpacity;
+    }
+
+    var hasImpulse = impulse.strength > 0.015;
+    if (hasImpulse) moving = true;
 
     for (var i = 0; i < cells.length; i++) {
       var c = cells[i];
@@ -104,8 +116,19 @@
         }
       }
 
-      c.hx += (tx - c.hx) * 0.22;
-      c.hy += (ty - c.hy) * 0.22;
+      if (hasImpulse) {
+        var ix = c.cx - impulse.x;
+        var iy = c.cy - impulse.y;
+        var idist = Math.hypot(ix, iy);
+        if (idist > 0.5 && idist < 260) {
+          var iforce = Math.pow(1 - idist / 260, 1.2) * 34 * impulse.strength;
+          tx += (ix / idist) * iforce;
+          ty += (iy / idist) * iforce;
+        }
+      }
+
+      c.hx += (tx - c.hx) * 0.2;
+      c.hy += (ty - c.hy) * 0.2;
 
       if (Math.abs(tx - c.hx) > 0.04 || Math.abs(ty - c.hy) > 0.04) {
         moving = true;
@@ -127,6 +150,11 @@
       }
     }
 
+    if (hasImpulse) {
+      impulse.strength *= 0.87;
+      if (impulse.strength <= 0.015) impulse.strength = 0;
+    }
+
     if (moving) schedule();
   }
 
@@ -142,6 +170,21 @@
     pointer.active = true;
     schedule();
   });
+
+  openHero.addEventListener(
+    "pointerdown",
+    function (event) {
+      if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+      measureGeometry();
+      if (!geom.svgW || !geom.svgH) return;
+      var scrollY = window.scrollY || window.pageYOffset || 0;
+      impulse.x = ((event.clientX - geom.svgLeft) / geom.svgW) * 720 - 80;
+      impulse.y = ((event.clientY - (geom.svgTop - scrollY)) / geom.svgH) * 520 - 80;
+      impulse.strength = 1;
+      schedule();
+    },
+    { passive: true }
+  );
 
   openHero.addEventListener("pointerleave", function () {
     if (!pointer.active) return;

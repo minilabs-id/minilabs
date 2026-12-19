@@ -70,6 +70,8 @@ export interface SiteCopy {
   docsOverviewLabel: string
   docsNavLabel: string
   docsMenuToggle: string
+  docsMenuShort: string
+  docsCloseSheet: string
   docsAmendmentsSummary: string
   docsViewOnGithub: string
   headingAnchorAria: string
@@ -77,6 +79,7 @@ export interface SiteCopy {
   prevDoc: string
   nextDoc: string
   docsOtherSection: string
+  docsCoreSpecsLabel: string
   breadcrumbHome: string
   breadcrumbLabel: string
   // Copy
@@ -163,6 +166,8 @@ export const CHROME: Record<Lang, SiteCopy> = {
     docsOverviewLabel: "Pengantar",
     docsNavLabel: "Navigasi dokumentasi",
     docsMenuToggle: "Menu dokumentasi",
+    docsMenuShort: "Menu",
+    docsCloseSheet: "Tutup panel",
     docsAmendmentsSummary: "Catatan versi & ringkasan amandemen",
     docsViewOnGithub: "Lihat sumber halaman ini di GitHub",
     headingAnchorAria: "Tautan ke bagian",
@@ -170,6 +175,7 @@ export const CHROME: Record<Lang, SiteCopy> = {
     prevDoc: "Sebelumnya",
     nextDoc: "Berikutnya",
     docsOtherSection: "Lainnya",
+    docsCoreSpecsLabel: "Spesifikasi core",
     breadcrumbHome: "MiniLabs",
     breadcrumbLabel: "Jejak navigasi",
     copyBtn: "Salin",
@@ -253,6 +259,8 @@ export const CHROME: Record<Lang, SiteCopy> = {
     docsOverviewLabel: "Overview",
     docsNavLabel: "Documentation navigation",
     docsMenuToggle: "Docs menu",
+    docsMenuShort: "Menu",
+    docsCloseSheet: "Close panel",
     docsAmendmentsSummary: "Version notes & amendment summary",
     docsViewOnGithub: "View source on GitHub",
     headingAnchorAria: "Link to section",
@@ -260,6 +268,7 @@ export const CHROME: Record<Lang, SiteCopy> = {
     prevDoc: "Previous",
     nextDoc: "Next",
     docsOtherSection: "Other",
+    docsCoreSpecsLabel: "Core specs",
     breadcrumbHome: "MiniLabs",
     breadcrumbLabel: "Breadcrumb",
     copyBtn: "Copy",

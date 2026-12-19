@@ -41,10 +41,13 @@ const required = [
   "app.js",
   "hero.js",
   "logo.svg",
+  "favicon.svg",
   "favicon.ico",
   "favicon-48x48.png",
   "favicon-192x192.png",
+  "favicon-512x512.png",
   "apple-touch-icon.png",
+  "site.webmanifest",
   "fonts/inter-latin-standard-normal.woff2",
   "fonts/inter-latin-ext-standard-normal.woff2",
   "CNAME",
@@ -240,8 +243,11 @@ for (const file of htmlFiles(site)) {
     }
   }
 
-  // Pastikan tidak ada hreflang tunggal (self-only) tanpa bahasa pasangan
+  // Pastikan tidak ada hreflang tunggal (self-only) tanpa bahasa pasangan, dan halaman noindex bebas hreflang
   const hreflangMatches = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)"/g)].map((m) => m[1]!)
+  if (!isIndexable && hreflangMatches.length > 0) {
+    fail(`${rel}: halaman noindex tidak boleh memuat <link rel="alternate" hreflang>`)
+  }
   if (hreflangMatches.length > 0 && (!hreflangMatches.includes("id") || !hreflangMatches.includes("en"))) {
     fail(`${rel}: hreflang tidak lengkap/self-only (${hreflangMatches.join(", ")})`)
   }
@@ -287,10 +293,17 @@ for (const file of htmlFiles(site)) {
   if (!is404 && !html.includes('content="index,follow"') && !html.includes('content="noindex,follow"')) {
     fail(`${rel}: halaman harus menyatakan robots index,follow atau noindex,follow`)
   }
+  if (!/rel="icon" type="image\/svg\+xml" href="\/favicon\.svg(\?v=[^"]+)?"/.test(html)) {
+    fail(`${rel}: SVG favicon link (versioned) hilang`)
+  }
   if (!/href="\/favicon\.ico(\?v=[^"]+)?"/.test(html)) fail(`${rel}: favicon.ico link (versioned) hilang`)
   if (!/href="\/favicon-48x48\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 48x48 link hilang`)
   if (!/href="\/favicon-192x192\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: PNG favicon 192x192 link hilang`)
+  if (!/sizes="512x512" href="\/favicon-512x512\.png(\?v=[^"]+)?"/.test(html)) {
+    fail(`${rel}: PNG favicon 512x512 link hilang`)
+  }
   if (!/href="\/apple-touch-icon\.png(\?v=[^"]+)?"/.test(html)) fail(`${rel}: apple-touch-icon link (versioned) hilang`)
+  if (!/rel="manifest" href="\/site\.webmanifest"/.test(html)) fail(`${rel}: web manifest link hilang`)
   if (existsSync(join(site, "og.png")) || existsSync(join(site, "og.jpg")) || existsSync(join(site, "og.jpeg")) || existsSync(join(site, "og.webp"))) {
     if (!is404 && !html.includes('property="og:image:width"')) fail(`${rel}: og:image:width hilang`)
     if (!is404 && !html.includes('property="og:image:height"')) fail(`${rel}: og:image:height hilang`)
